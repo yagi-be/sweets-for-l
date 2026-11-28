@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Lにお菓子をあげよう</title>
+    <link rel="stylesheet" href="css/style.css?v=1.0">
+    <link rel="stylesheet" href="css/detention.css?v=1.0">
+  </head>
+  <body>
+    <main>
+      <section id="intro" class="intro" aria-label="開始画面">
+        <div class="start-main">
+          <h2>Lにお菓子をあげよう</h2>
+          <div class="start-text">
+            <p>あなたはLの臨時助手です。<br>仕事中のLにお菓子を差し入れ<br>食べてもらいましょう。</p>
+          </div><button id="startGame" type="button">はじめる</button>
+          <div class="end-count">エンディングは全5種類</div>
+        </div>
+        <div class="disclaimer">
+          <p>このゲームは非公式の二次創作作品です。<br>原作および公式とは関係ありません。</p>
+        </div>
+      </section>
+      <div id="play">
+        <section class="visual">
+          <figure class="portrait">
+            <img id="portrait" alt="モニターの前にいるL" src="images/normal.png">
+          </figure>
+        </section>
+        <section class="meters">
+          <div class="meter"><span>警戒</span>
+            <div class="track">
+              <div id="suspicionBar"></div>
+            </div>
+          </div>
+          <div class="meter"><span>関心</span>
+            <div class="track">
+              <div id="interestBar"></div>
+            </div>
+          </div>
+        </section>
+        <div id="deskStatus" class="deskStatus" aria-live="polite"></div>
+        <section class="feed">
+          <div class="current narration" id="current"><span id="speaker" class="speaker" hidden></span><span id="message"></span><span id="sceneAside" class="sceneAside" hidden></span><div id="sceneParts" hidden></div></div>
+        </section>
+        <div id="detentionQuestionReminder" class="detention-question-reminder" hidden></div>
+        <div id="response" class="response" hidden></div>
+        <div id="foodNextArea" class="foodNextArea" hidden>
+          <button id="foodNext" type="button">見守る</button>
+        </div>
+        <div id="controls" class="controls">
+          <button type="button" data-action="talk">話しかける</button>
+          <button type="button" data-action="observe">観察する</button>
+          <button type="button" data-action="sweet">お菓子を渡す</button>
+        </div>
+        <div id="sweetform" class="sweetform" hidden>
+          <p id="rememberedHint" class="rememberedHint" hidden></p><label for="sweetname">何を渡す？</label>
+          <div id="sweetPicks" class="sweetPicks">
+            <button data-pick="チョコレート">チョコレート</button>
+            <button data-pick="ショートケーキ">ショートケーキ</button>
+            <button data-pick="プリン">プリン</button>
+          </div>
+          <div class="row" id="freeInputRow"><input id="sweetname" maxlength="256" placeholder="ほかのお菓子を入力"><button id="give">渡す</button>
+            <button id="cancel">やめる</button>
+          </div><p id="sweetError" class="sweetError" role="alert" hidden>食べられません。</p>
+        </div>
+        <div id="outcome" class="end" hidden>
+          <h2 class="clear-label">GAME CLEAR</h2><p id="outcomeText"></p>
+          <div class="retry-row">
+            <button id="replay">もう一度遊ぶ</button>
+          </div>
+        </div>
+      </div>
+      <section id="detentionNotice" class="detention-notice" hidden aria-label="拘束への移行">
+        <button id="continueDetention" type="button"><span id="detentionNoticeMessage">Lに有害な存在だと判断されました。</span></button>
+      </section>
+      <section id="detained" class="detained" hidden aria-label="拘束室">
+        <div class="detainedScene portrait" id="detainedScene">
+          <img class="detainedRoomImage" src="images/detention-room.png" alt="閉ざされた扉">
+          <img class="detainedCameraImage" id="detainedCameraImage" src="images/detention-call.png" alt="監視カメラ" aria-hidden="true">
+          <span class="detainedEndStatus" id="detainedEndStatus" hidden>通信：切断</span>
+        </div>
+        <div class="detainedText" id="detainedText" aria-live="polite"><span class="detainedSpeaker" id="detainedSpeaker">状況</span><div id="detainedAside" hidden></div><span id="detainedMessage"></span></div>
+        <div class="detention-question-reminder" id="detainedQuestionReminder" hidden></div>
+        <div class="detainedReplyBlock" id="detainedReplyBlock" hidden>
+          <div class="response detainedChoices" id="detainedChoices" hidden aria-label="質問への返答"></div>
+        </div>
+        <div class="detainedActionBlock" id="detainedActionBlock">
+          <div class="detainedActions" id="detainedActions" aria-label="拘束室での行動">
+            <button type="button" data-detained-action="talk">話しかける</button>
+            <button type="button" data-detained-action="observe">観察する</button>
+            <button type="button" data-detained-action="sweet">お菓子を渡す</button>
+          </div>
+        </div>
+      </section>
+      <div class="footer"><span class="muted">ver. 1.0</span><button id="reset">最初から</button></div>
+    </main>
+    <section id="detentionReport" class="detention-report" hidden aria-label="判定記録">
+      <div class="detention-report-inner"><div id="detentionRecord"></div><div id="detentionSignature" class="detention-report-signature"></div></div>
+    </section>
+    <div id="detentionBlackout" aria-hidden="true"></div>
+    <script src="js/state.js"></script>
+    <script src="js/c-stage.js"></script>
+    <script src="js/engine.js?v=1.0"></script>
+    <script src="js/main.js?v=1.0"></script>
+  </body>
+</html>
