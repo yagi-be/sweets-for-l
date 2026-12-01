@@ -397,10 +397,14 @@ button:active {
   gap: 11px;
   align-items: center;
   font-size: 12px;
-  color: #52616a
+  color: #52616a;
+  white-space: pre-wrap;
+  line-break: strict;
+  overflow-wrap: anywhere;
 }
 
 .track {
+  white-space: normal;
   height: 7px;
   border-radius: 6px;
   background: #dfe5e6;
@@ -1085,6 +1089,7 @@ body:has(.intro:not([hidden])) #play,body:has(.intro:not([hidden])) #detained,bo
   margin: 0;
   line-height: inherit;
 }
+.intro .disclaimer .intro-version { margin-top: 8px; font-size: 11px; color: #67737A; }
 
 /* Clear result: leave existing dynamic outcomeText untouched. */
 
@@ -1150,24 +1155,129 @@ body:has(.intro:not([hidden])) #play,body:has(.intro:not([hidden])) #detained,bo
 .sweetError {
   margin: 8px 0 0;
   font-size: 13px;
-  color: #52616a
-}
-
-/* Preserve text spacing, line breaks and Japanese punctuation wrapping. */
-
-#play .current, #play #sceneParts .scenePart, #play .sceneAside, #play #outcomeText {
+  color: #52616a;
   white-space: pre-wrap;
   line-break: strict;
-  word-break: normal;
   overflow-wrap: anywhere;
 }
 
-#play .sceneAside:not([hidden]) {
-  margin-top: .5em;
+/* Shared Japanese typography. Preserve authored newlines and allow long
+   input names to wrap even without a normal line-breaking opportunity.
+   The English report has its own typography in detention.css. */
+#play .current, #play #sceneParts .scenePart, #play .sceneAside,
+#play #outcomeText, #sweetError, #deskStatus, .intro .start-text,
+.intro .loop-setting p, .ending-slot, .ending-badge, #detentionNoticeMessage {
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+  text-spacing-trim: trim-auto;
 }
-
+#play .current, #play #sceneParts .scenePart, #play .sceneAside, #play #outcomeText {
+  white-space: pre-wrap;
+}
+#play #message:not([hidden]) { display: block; }
+#play #message, #play #sceneParts .scenePart, #play .sceneAside, #play #outcomeText { text-wrap: wrap; word-break: normal; }
+#play .sceneAside:not([hidden]) { margin-top: .5em; }
 #play .response button, #play .controls button {
   min-width: 0;
   line-break: strict;
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+/* Phrase-aware wrapping is progressive enhancement, not a requirement. */
+@supports (word-break: auto-phrase) {
+  #sweetError {
+    word-break: auto-phrase;
+  }
+}
+
+/* Optional replay UI; independent of the game narrative and gauges. */
+.loop-setting { margin: 12px auto 20px; text-align: center; }
+.intro .loop-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 0; background: transparent; color: #444; padding: 8px 4px; font: inherit; font-size: 14px; min-height: 44px; cursor: pointer; }
+.intro .loop-toggle { -webkit-tap-highlight-color: transparent; }
+.loop-track { position: relative; width: 44px; height: 24px; border-radius: 12px; background: #CFD3D5; flex: none; }
+.loop-track::after { content: ""; position: absolute; width: 18px; height: 18px; top: 3px; left: 3px; border-radius: 50%; background: #fff; transition: transform .15s ease; }
+.loop-toggle.is-on .loop-track { background: #69777D; }
+.loop-toggle.is-on .loop-track::after { transform: translateX(20px); }
+.loop-status { width: 26px; text-align: left; font-size: 11px; color: #67737A; }
+.intro .loop-setting p { color: #67737A; font-size: 12px; line-height: 1.6; margin: 0; }
+.ending-collection { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin: 8px auto 0; max-width: 480px; }
+.ending-slot { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 46px; padding: 5px 7px; border: 1px solid #D5D5D5; border-radius: 3px; color: #555; font-size: 11px; line-height: 1.5; }
+.ending-slot-type { font-size: 10px; color: #67737A; }
+.ending-slot.unreached { color: #999; }
+.ending-badge { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; color: #70797d; font-size: 11px; line-height: 1.6; }
+.ending-title-line { display: flex; align-items: center; gap: 4px; }
+.ending-award { flex: none; }
+.ending-badge .ending-title { font-size: 13px; color: #555; }
+@media (prefers-reduced-motion: reduce) { .loop-track::after { transition: none; } }
+
+/* Reserve the longest rejection message in the free-input form. No page jump when it appears. */
+.sweet-error-slot { display: grid; }
+.sweet-error-slot > .sweetError { grid-area: 1 / 1; line-height: 1.6; }
+.sweet-error-measure { visibility: hidden; pointer-events: none; line-break: strict; word-break: normal; overflow-wrap: break-word; text-wrap: pretty; text-spacing-trim: trim-auto; }
+@supports (word-break: auto-phrase) { .sweet-error-measure { word-break: auto-phrase; } }
+
+/* A stage has preset choices only; do not reserve a hidden free-input error slot there. */
+#freeInputRow[hidden] + .sweet-error-slot { display: none; }
+
+/* Author-approved C: one line, quieter end name, medal on a gray title chip. */
+#play #outcome .clear-label { display:flex; align-items:center; gap:10px; }
+#play #outcome .end-kind { border-left:1px solid #C9CFD1; padding-left:10px; font-size:11px; font-weight:500; letter-spacing:.04em; color:#70797D; }
+.ending-title-line { display:inline-flex; align-items:center; gap:7px; padding:5px 10px 5px 8px; background:#E9E9E9; border-radius:6px; --medal-center:#F9F9F9; }
+.ending-badge .ending-title { font-size:14px; color:#263039; line-height:1.5; }
+.ending-title-line .medal { width:20px; height:23px; color:#777D80; flex:none; }
+#endingTotal, #detentionEndingTotal { white-space:nowrap; }
+#play #replay:disabled { opacity:.55; cursor:default; }
+@media(max-width:350px){ .ending-title-line { padding:5px 7px; gap:5px; } .ending-badge .ending-title { font-size:13px; } }
+
+/* Reserve the larger of the two apple lines only for their automatic replacement. */
+#play .current.apple-layout { display:grid; align-content:start; }
+#play .current.apple-layout > #message, #play .current.apple-layout > #sceneParts, #play .current.apple-layout > #appleMeasure { grid-area:1 / 1; min-width:0; }
+#appleMeasure { visibility:hidden; pointer-events:none; user-select:none; }
+#appleMeasure .scenePart { white-space:pre-line; font:inherit; line-height:inherit; margin:0 0 .5em; text-wrap:wrap; line-break:strict; word-break:normal; overflow-wrap:break-word; text-spacing-trim:trim-auto; }
+#appleMeasure .scenePart:last-child { margin-bottom:0; }
+
+/* Ending result: aligned replay and title chip, collection count below the chip. */
+#play #outcome:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; row-gap:8px; align-items:start; padding-top:13px; margin-top:15px; }
+#play #outcome .clear-label, #play #outcomeText { grid-column:1/-1; margin:0; }
+#play #outcomeText { margin-bottom:8px; }
+#play #endingBadge { grid-column:2; grid-row:3; display:flex; flex-direction:column; align-items:flex-end; gap:2px; margin:0; }
+#play .retry-row { grid-column:1; grid-row:3; justify-content:flex-start; margin:0; }
+#play #replay, #play #endingBadge .ending-title-line { box-sizing:border-box; height:40px; min-height:40px; white-space:nowrap; }
+#play #endingBadge .ending-title-line { padding:0 10px 0 8px; }
+#endingCollection { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px; max-width:380px; margin:20px auto 0; align-items:start; }
+#endingCollection .ending-slot { border:0; padding:0; min-width:0; gap:4px; }
+#endingCollection .ending-slot-type { font-size:9px; letter-spacing:.01em; white-space:nowrap; }
+#endingCollection .collection-icon { display:grid; place-items:center; background:#E9E9E9; border-radius:50%; width:35px; height:35px; --medal-center:#E9E9E9; }
+#endingCollection .collection-icon .medal { width:23px; height:23px; color:#777D80; }
+#endingCollection .unreached { height:35px; border-radius:50%; width:35px; background:#EFEFEF; justify-self:center; color:#A2A7A9; }
+.complete-achievement { box-sizing:border-box; max-width:380px; margin:16px auto 0; padding:0 4px; border:0; text-align:center; }
+.complete-achievement-row { display:flex; align-items:center; justify-content:center; text-align:left; gap:10px; }
+.complete-achievement .medal { width:50px; height:56px; color:#777D80; flex:none; --medal-center:#F9F9F9; }
+.complete-achievement-copy { min-width:0; }
+.complete-achievement-label { font-size:11px; color:#60696E; font-weight:700; letter-spacing:.055em; }
+.intro .complete-achievement p { font-size:13px; line-height:1.55; margin:4px 0 0; color:#263039; }
+/* Future reward link: only insert after the author's illustration exists. */
+.intro .complete-bonus { display:inline-flex; align-items:center; justify-content:center; width:auto; min-height:40px; margin:14px auto 0; padding:7px 16px; border:1px solid #C9CFD1; border-radius:4px; background:#FFF; color:#647177; font-size:13px; text-decoration:none; }
+@media(max-width:350px){ #play #outcome:not([hidden]) {column-gap:6px} #play #endingBadge .ending-title {font-size:12px} #play #endingBadge .ending-title-line {padding:0 5px;gap:4px} #play #replay {padding:6px 8px;font-size:12px} }
+
+/* Intro: one footer separator, shared width and deliberate breathing room. */
+.intro .start-main, .intro .disclaimer { box-sizing:border-box; width:100%; max-width:380px; }
+.intro .disclaimer { margin:20px auto 0; padding-top:20px; }
+
+/* Heart placement: continuous speech, preserve only authored line breaks. */
+#play #sceneParts .scenePart.heart-placement-line { text-wrap: wrap; word-break: normal; }
+
+/* Discovered SECRET: separate row, outside the five ordinary ending slots. */
+.secret-collection {display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto 0;color:#606365;font-size:12px;line-height:1.5;}
+.secret-collection-icon {display:grid;place-items:center;width:26px;height:26px;background:#E9E9E9;border-radius:50%;flex:none;color:#777D80;}
+.secret-collection-icon svg {width:16px;height:16px;}
+
+/* Mobile free-input row: keep input, submit and cancel on one line. */
+@media (max-width:530px) {
+  #freeInputRow:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto auto; }
+  #freeInputRow #sweetname { width:100%; min-width:0; }
+  #freeInputRow #give, #freeInputRow #cancel { white-space:nowrap; }
 }

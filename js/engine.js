@@ -7,16 +7,69 @@
   if (!State) throw new Error('state.js must load before engine.js');
 
   const { fresh, sweetMemory } = State;
-  // Deliberately narrow, exact-match game easter egg, not content moderation.
-  const NG_ITEMS = new Set(['ちんこ','ちんぽ','おちんちん','まんこ','おまんこ','ぺにす','せっくす','ふぇらちお','くんにりんぐす','おなにー','ざーめん','精液','penis','vagina','fuck','sex','semen','blowjob','masturbation']);
-  function classifySweet(raw) {
+  // Game-specific easter egg. Preserve exact matches; recognize clear compounds before character/food reactions.
+  const NG_ITEMS = new Set(['ちんこ','ちんぽ','おちんちん','まんこ','おまんこ','ぺにす','せっくす','ふぇらちお','くんにりんぐす','おなにー','ざーめん','精液','penis','vagina','fuck','sex','semen','blowjob','masturbation','毒','どく','毒薬','どくやく','毒物','どくぶつ','poison','poisons','toxin']);
+  // 第十五：明確な排泄物・吐瀉物等。短い/多義語は完全一致、食品との限定結合のみ。
+  const DIRTY_ITEMS = new Set(['うんこ','うんち','糞','ふん','くそ','糞便','ふんべん','大便','だいべん','便','排泄物','はいせつぶつ','おしっこ','しっこ','尿','にょう','小便','しょうべん','げろ','吐瀉物','としゃぶつ','嘔吐物','おうとぶつ','汚物','おぶつ','鼻くそ','鼻糞','はなくそ','poop','poo','feces','faeces','shit','excrement','urine','pee','piss','vomit','barf','dung']);
+  // Do not substring-match every short alias (e.g. ぱちんこ or Sussex).
+  const POISON_ITEMS = new Set(['毒','どく','毒薬','どくやく','毒物','どくぶつ','poison','poisons','toxin']);
+  const SEXUAL_ITEMS = new Set([...NG_ITEMS].filter(x=>!POISON_ITEMS.has(x)));
+  function isNgItem(key, kind='all', allowPossessive=true) {
+    const sexual=kind==='all'||kind==='sexual', dirty=kind==='all'||kind==='dirty', poison=kind==='all'||kind==='poison';
+    if((sexual&&SEXUAL_ITEMS.has(key))||(dirty&&DIRTY_ITEMS.has(key))||(poison&&POISON_ITEMS.has(key)))return true;
+    // R10: explicit possessive + exact NG alias only. Keep ambiguous 便 (e.g. 帰りの便) out.
+    const possessive=key.lastIndexOf('の');
+    if(allowPossessive&&possessive>0){
+      const tail=key.slice(possessive+1).trim();
+      if((sexual&&SEXUAL_ITEMS.has(tail))||(dirty&&tail!=='便'&&DIRTY_ITEMS.has(tail))||(poison&&POISON_ITEMS.has(tail)))return true;
+    }
+    if(dirty&&/(?:^|[^\p{Script=Latin}\p{N}])(?:poop|poo|feces|faeces|shit|excrement|urine|pee|piss|vomit|barf|dung)(?=$|[^\p{Script=Latin}\p{N}])/u.test(key))return true;
+    // Latin tokens must have word boundaries; explicitly accept poisoned/toxic compounds.
+    if(sexual&&/(?:^|[^\p{Script=Latin}\p{N}])(?:penis|vagina|fuck|sex|semen|blowjob|masturbation)(?=$|[^\p{Script=Latin}\p{N}])/u.test(key))return true;
+    if(poison&&/(?:^|[^\p{Script=Latin}\p{N}])(?:poison(?:s|ed|ing)?|toxin(?:s)?)(?=$|[^\p{Script=Latin}\p{N}])/u.test(key))return true;
+    // Longer unambiguous Japanese aliases, or explicit poison-containing expressions.
+    if(sexual&&/おちんちん|おまんこ|ぺにす|せっくす|ふぇらちお|くんにりんぐす|おなにー|ざーめん|精液/.test(key))return true;
+    // 第十四・作者承認: 短いNG語と、登録済み/明示的な食品名との結合だけを追加。
+    // e.g. 毒キノコ / ちんこクッキー / poisonapple。Sussex や パチンコは対象外。
+    const compact=key.replace(/[\s・･\-‐－]/g,'');
+    const commonFood=/^(?:きのこ|茸|菓子|お菓子|飴|あめ|ぱん|ご飯|ごはん|ちょこれーと|ちょこ|ぷりん|くっきー|けーき|りんご|きゃんでぃ|chocolate|pudding|cookie|cookies|cake|candy|mushroom|mushrooms|bread|rice|sweet|sweets|icecream|donut|doughnut|biscuit|biscuits|fruit)$/u;
+    const knownFood=part=>!!part&&(commonFood.test(part)||!!root.LGameItems.foodInfo(part));
+    for(const alias of [...(sexual?SEXUAL_ITEMS:[]),...(dirty?DIRTY_ITEMS:[]),...(poison?[...POISON_ITEMS,'有毒','ゆうどく','poisoned','poisoning','toxic']:[])]){
+      if(compact.startsWith(alias)&&knownFood(compact.slice(alias.length)))return true;
+      if(compact.endsWith(alias)&&knownFood(compact.slice(0,-alias.length)))return true;
+    }
+    if(dirty&&/(?:うんこ|うんち|糞便|大便|おしっこ|小便|吐瀉物|嘔吐物|げろ|汚物|鼻くそ|鼻糞)(?:[ 　・･\-]*)(?:入り|いり|入れ|いれ|混入|こんにゅう|付き|つき)/.test(key))return true;
+    const poisonKey=key.replace(/無毒|むどく|解毒|げどく|消毒|しょうどく|殺菌消毒/g,'');
+    return poison&&/(?:毒|どく)(?:[ 　・･\-]*)(?:入り|いり|入れ|いれ|混入|こんにゅう|づけ|漬け|薬|やく|物|ぶつ|付き|つき|を入れ|をいれ|を盛|をも)|(?:^|[ 　・･\-])(?:毒|どく)(?=[ 　・･\-])/.test(poisonKey);
+  }
+  // Japanese/non-Latin letters: 24 Unicode code points; Latin-only names,
+  // numbers and neutral punctuation: 35. Mixed names use the shorter limit.
+  // Normalize only for script detection, never change the displayed item name.
+  function sweetNameLimit(name) {
+    const hasNonLatinLetter=Array.from(name.normalize('NFKC')).some(c=>/\p{L}/u.test(c)&&!/\p{Script=Latin}/u.test(c));
+    return hasNonLatinLetter?24:35;
+  }
+  const capSweetName=raw=>Array.from(String(raw)).slice(0,35).join('');
+  function classifySweet(raw, selfUnlocked=false) {
     const name=String(raw??'').trim();
     if(!name)return 'ok';
     // Reject long names, controls, markup/formatting symbols and symbol-only names.
     // Ordinary punctuation in names is fine; underscores are safe in the existing maps.
-    if(name.length>35 || !/^[\p{L}\p{N}\p{M} _　・･ー\-‐－'’＆&.．、]+$/u.test(name) || !/[\p{L}\p{N}]/u.test(name))return 'invalid';
+    if(Array.from(name).length>sweetNameLimit(name) || !/^[\p{L}\p{N}\p{M} _　・･ー\-‐－'’＆&.．、=＝♡♥]+$/u.test(name) || !/[\p{L}\p{N}♡♥]/u.test(name))return 'invalid';
     const key=name.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
-    return NG_ITEMS.has(key)?'ng':'ok';
+    const special=root.LGameItems.specialItem(name);
+    // R11: R10's new possessive-only sexual match must not swallow the Light event.
+    // Preserve all pre-R10 explicit NG matches, poison/dirty priority, and other possessives.
+    const ngPoison=isNgItem(key,'poison'), ngDirty=isNgItem(key,'dirty');
+    const ngSexual=isNgItem(key,'sexual',special!=='light');
+    if(ngPoison||ngDirty||ngSexual) {
+      if(!selfUnlocked||ngPoison)return 'ng';
+      if(ngDirty)return 'ngDirty';
+      if(ngSexual)return 'ngSexual';
+    }
+    if(/[=＝]/.test(name)&&!['fullName','detective'].includes(special))return 'invalid';
+    if(['self','love','kiss'].includes(special)&&selfUnlocked)return 'ok';
+    return special||'ok';
   }
 
   function say(state, who, text, image = 'normal', aside = '', recordEvent = null) {
@@ -37,7 +90,10 @@
     if (progress.noticed || l.breakOpen) return false;
 
     l.workSteps++;
-    if (l.workSteps < 3) return false;
+    // Optional replay aid: only shorten the initial repetition of quiet observation.
+    // Talk/offers retain the original work break and pressure/recording rules.
+    const quietRepeat = state.ui?.loopMode === true && interaction.lastType === 'observe' && interaction.sameActionRun >= 2;
+    if (l.workSteps < (quietRepeat ? 2 : 3)) return false;
     l.workSteps = 0;
     l.breakOpen = true;
     l.work = 'break';
@@ -65,7 +121,7 @@
     state.progress.originAsked = true;
     state.interaction.pending = 'origin';
     state.memory.events.push('origin_asked');
-    say(state, 'L', `……さっきの${state.objects.lastSweet}ですが、どこで手に入れたんですか？`, 'look');
+    say(state, 'L', `……さっきの${state.objects.lastSweet}ですが、どこで手に入れたんですか？`, state.l.warning>=2?'annoyed-look':'look');
   }
 
 
@@ -136,7 +192,7 @@
         const guarded=bGuarded(state);
         const firstGlance=guarded?'Lは机の端に一度視線を落とした。':'Lはこちらをじっと見ている。しばらくして、また仕事に戻った。';
         const extra=state.memory.events.includes('stage2_desk_cue_in_conversation')?'':(guarded?'\nそこには少し空きがある。':'\n机の端には少し空きがある。');
-        say(state, '状況',firstGlance+extra,guarded ? 'annoyed-away' : bFrontImage(state,'desk'));
+        say(state, '状況',firstGlance+extra,guarded ? 'eating-annoyed' : (bFrontImage(state,'desk')==='front'?'aware-front':'aware-look'));
       } else {
         say(state, '状況', '変化はないようだ。');
       }
@@ -159,7 +215,7 @@
       state.memory.stage1AwareObservations=count;
       const quiet='Lはモニターを見ている。キーボードの音が続く。';
       if (count===1) say(state,'状況',quiet,'normal');
-      else if (count%2===0) say(state,'状況','Lはモニターを見たまま、爪を噛んでいる。','aware-no-look');
+      else if (count%2===0 && l.warning<=2) say(state,'状況','Lはモニターを見たまま、爪を噛んでいる。','aware-no-look');
       else if (count>=5) say(state,'状況',count%4===3 ? '変化はないようだ。Lはモニターに向かったままだ。' : '変化はないようだ。Lは仕事に集中している。','normal');
       else say(state,'状況',quiet,'normal');
     } else {
@@ -187,7 +243,7 @@
     state.memory.events.push('motive_asked');
     const h=state.memory.stage2;
     const customChanged=different && (state.memory.customOffers?.byName?.[name]||0)>0;
-    let question='何故、私にお菓子を？\n理由を教えてください。';
+    let question=`${different?'今度は':'また'}${name}ですか。何故、私にお菓子を？理由を教えてください。`;
     if(h.offers>=3) question=customChanged
       ? '随分と熱心ですね……。\nお菓子の種類まで変えて、何がそこまであなたを駆り立てるんですか？'
       : different?'……あなたも懲りませんね。\nお菓子を変えてまで、私に食べさせたい理由は何ですか？'
@@ -228,7 +284,7 @@
     state.interaction.pushDepth = 0;
     state.memory.events.push('interview_started');
 
-    const line='まだ続ける気ですか。なるほど。\n少し話しましょう。\n私は、お菓子は不要、仕事の妨害になるのでやめるようにと、警告しましたよね？';
+    const line='まだ続ける気ですか。なるほど。少し話しましょう。\n私は、お菓子は不要、仕事の妨害になるのでやめるようにと、警告しましたよね？';
     say(state, 'L', line, 'front');
     state.dialogue.last.parts=[{who:'状況',text:'Lはこちらに向き直った。'},{who:'L',text:line}];
   }
@@ -252,7 +308,7 @@
     const d=state.detention;
     if(state.room!=='detained'||d.phase!=='question')return false;
     d.waitMs=(d.waitMs||0)+Math.max(0,elapsed||0);
-    const cue=d.waitMs>=90000?3:d.waitMs>=45000?2:d.waitMs>=20000?1:0;
+    const cue=d.waitMs>=35000?3:d.waitMs>=20000?2:d.waitMs>=10000?1:0;
     if(cue<=(d.cue||0))return false;
     d.cue=cue;
     if(cue===3) {
@@ -314,7 +370,7 @@
   }
   function finishDetention(state) {
     const d=state.detention;d.phase='ended';d.afterCutReady=true;d.afterCutActions={talk:0,observe:0,sweet:0};
-    state.ending='detention';state.interaction.pending=null;
+    state.ending=d.ngExit?'secret':'detention';state.interaction.pending=null;
     say(state,'状況','','detention-room');
   }
   function detainedTick(state, now=Date.now()) {
@@ -423,7 +479,7 @@
           if (changedBehavior) {
             say(state, 'L', '最初は嫌がらせかと思いましたが……どうやら違うようですね。', bFrontImage(state,'assessment'), cue);
           } else {
-            say(state, 'L', 'あなたに悪意はなさそうですね。', bFrontImage(state,'assessment'), cue);
+            say(state, 'L', bGuarded(state)?'あなたに悪意がない事はわかりました。':'あなたに悪意はなさそうですね。', bFrontImage(state,'assessment'), cue);
           }
           return;
         }
@@ -435,8 +491,9 @@
             progress.deskHintSeen=true;
             state.memory.events.push('stage2_desk_cue_in_conversation');
           }
-          say(state, 'L', '話は聞いていますよ。どうかしましたか？', bFrontImage(state,'desk'),
-              cueNow?'Lは一瞬机の端を見た。少し空きがある。':'');
+          const guardedCue=bGuarded(state)||l.warning>=2;
+          say(state, 'L', guardedCue?'…………何ですか？':bFrontImage(state,'desk')==='front'?'何かありましたか？':'話は聞いていますよ。どうかしましたか？', guardedCue?'annoyed-look':bFrontImage(state,'desk'),
+              cueNow?(guardedCue?'Lは机の端に一度視線を落とした。\nそこには少し空きがある。':'Lは一瞬机の端を見た。少し空きがある。'):'');
           return;
         }
       }
@@ -455,7 +512,16 @@
         // After L has questioned and listened to the player's motive, the
         // ordinary response may shift subtly. No new question or free progress:
         // the player still decides when to offer another sweet.
-        say(state, 'L', repeated ? '聞いていますよ。' : '他にも何かありますか？', responseImage);
+        const apologized=state.memory.events.includes('interview_released')&&state.memory.events.some(e=>e.startsWith('preinterview:')&&e.endsWith(':sorry'));
+        const wary=l.warning===3||apologized;
+        // Carry the guarded cue's gaze away only within consecutive ordinary talk.
+        // No change to priority conversations, history, or the existing tone test.
+        const prior=state.dialogue.last;
+        const afterGuardedCue=repeated&&(bGuarded(state)||l.warning>=2)&&
+          ((prior.text==='…………何ですか？'&&prior.image==='annoyed-look')||
+           (['聞いていますよ。','聞こえています。'].includes(prior.text)&&prior.image==='annoyed-away'));
+        const img=afterGuardedCue?'annoyed-away':responseImage==='look'&&['front','aware-front'].includes(prior.image)&&l.interest>=3&&l.warning<=1&&!bGuarded(state)?'front':responseImage;
+        say(state, 'L', wary ? (repeated?'聞こえています。':'他にもまだなにか？') : (repeated?'聞いていますよ。':'他にも何かありますか？'), img);
       } else {
         say(state, 'L', repeated ? 'それで？' : '何か用ですか？', responseImage);
       }
@@ -578,7 +644,7 @@
     state.memory.stage2.preferredCustomName=chosen;
     const count=state.memory.stage2.byName[name]||0;
     const text=C ? (chosen===name && count>=2 && !state.memory.events.includes('stage2_typed_different_rejected')
-      ? `よほど${name}を食べさせたいようですね。……そこに置いておいてください。`
+      ? `よほど${name}を${root.LGameItems.foodInfo(name)?.drink ? '飲ませたい' : '食べさせたい'}ようですね。……そこに置いておいてください。`
       : 'そこに置いておいてください。')
       : `……${name}ですか。そこに置いておいてください。`;
 
@@ -597,7 +663,12 @@
     const image = cImage === 'annoyed-away' ? 'annoyed-away'
       : cImage === 'front' ? 'front'
       : bImage;
-    say(state, 'L', text, image);
+    // Author-approved: only the repeated ordinary heart permission preview
+    // matches the already-adopted placement portrait. Keep good/guarded paths.
+    const ordinaryRepeatedHeart = C && image === 'look' && chosen===name && count>=2 &&
+      !has('stage2_typed_different_rejected') && root.LGameItems.heartItem(name) &&
+      C.permissionPlacementPreviewImage(state,name,image)==='annoyed-front';
+    say(state, 'L', text, ordinaryRepeatedHeart ? 'annoyed-front' : image);
   }
 
   // Stage 2 uses two layers: lifetime history for recognition, stage-specific
@@ -650,9 +721,9 @@
       interaction.pending = 'varietyReason';
       return;
     } else if (prior > 0) {
-      say(state, 'L', `また${name}ですか……。今は食べたくないです。`, bGuarded(state) ? 'annoyed-away' : bFrontImage(state,'desk'),'','refusal');
+      say(state, 'L', `また${name}ですか……。${root.LGameItems.foodInfo(name)?.drink ? '今は飲みたくないです。' : '今は食べたくないです。'}`, bGuarded(state) ? 'annoyed-away' : bFrontImage(state,'desk'),'','refusal');
     } else if (different) {
-      say(state, 'L', `今度は${name}ですか……。今は食べたくないです。`, bGuarded(state) ? 'annoyed-away' : bFrontImage(state,'desk'),'','refusal');
+      say(state, 'L', `今度は${name}ですか……。${root.LGameItems.foodInfo(name)?.drink ? '今は飲みたくないです。' : '今は食べたくないです。'}`, bGuarded(state) ? 'annoyed-away' : bFrontImage(state,'desk'),'','refusal');
     } else {
       say(state, 'L', `${name}ですか。今はいりません。`, bGuarded(state) ? 'annoyed-away' : bFrontImage(state,'desk'),'','refusal');
     }
@@ -663,7 +734,7 @@
 
   function offerSweet(state, rawName, repeated) {
     const { l, progress, interaction, objects } = state;
-    const name = String(rawName || 'チョコレート').slice(0, 35);
+    const name = capSweetName(rawName || 'チョコレート');
     if (!progress.noticed) {
       if (l.breakOpen) {
         objects.lastSweet = name;
@@ -686,7 +757,7 @@
         // that L has looked up or that the hidden milestone has not advanced.
         say(state, '状況', repeated
           ? 'Lは相変わらずモニターを見ている。'
-          : 'Lはこちらを見ない。お菓子を渡せなかった。');
+          : `Lはこちらを見ない。${name}を渡せなかった。`);
       }
       return;
     }
@@ -740,10 +811,12 @@
       say(state,'状況',`${name}を机の端に置いた。Lはお菓子を見て少し考えたあと、またモニターに目を移した。`);
       return;
     }
-    const parts=C.deskPlacementParts(name);
-    say(state,'場面',parts.map(part=>part.text).join('\n'),C.deskPlacementImage(state));
+    const parts=C.deskPlacementParts(name,state);
+    say(state,'場面',parts.map(part=>part.text).join('\n'),C.deskPlacementImage(state,name));
     // The UI renders the L line with exactly one pair of quotation marks.
     state.dialogue.last.parts=parts;
+    C.rememberHeartPlacement(state,parts);
+    state.interaction.pending='cPlacementConfirm';
   }
   function stageThreeAnswer(state, value) {
     const p = state.interaction.pending;
@@ -773,7 +846,7 @@
       s.waited = true;
       s.phase = 'break';
       state.interaction.pending = 'stage3Space';
-      say(state,'状況',`しばらくして、Lの手が止まった。机の端の${name}に目を向ける。`,'look');
+      say(state,'状況',`しばらくして、Lの手が止まった。机の端の${name}に視線を向ける。`,'look');
       return;
     }
     if (p === 'stage3Space') {
@@ -814,7 +887,7 @@
       const d=state.detention;
       if(d.phase==='finalEcho'){d.phase='finalVerdict';say(state,'L','なら、お前の負けだ。','detention-call');}
       else if(['finalVerdict','admitEnd','timeoutEnd'].includes(d.phase)) {
-        d.phase='report';state.ending='detention';d.reportText=buildReport(state);
+        d.phase='report';state.ending='detention';d.reportText=buildReport(state);d.reportShown=0;d.reportElapsedMs=0;d.reportResumed=false;
       } else if(d.phase==='report') {
         finishDetention(state);
       }
@@ -839,7 +912,7 @@
       h[type] = (Number(h[type]) || 0) + 1;
       const runs = h.maxSameTypeRun ||= {talk:0, observe:0, sweet:0};
       runs[type] = Math.max(Number(runs[type]) || 0, interaction.sameActionRun);
-      const name = type==='sweet' ? String(sweet||'チョコレート').slice(0,35) : null;
+      const name = type==='sweet' ? capSweetName(sweet||'チョコレート') : null;
       if(name !== null) {
         const names = h.bySweet ||= Object.create(null);
         names[name] = (Number(names[name]) || 0) + 1;
@@ -864,7 +937,7 @@
     if (type === 'observe') observe(state, repeated);
     else if (type === 'talk') talk(state, repeated);
     else {
-      if (C && state.stage===2 && source==='custom') recordCustomOffer(state,String(sweet||'').slice(0,35));
+      if (C && state.stage===2 && source==='custom') recordCustomOffer(state,capSweetName(sweet||''));
       offerSweet(state, sweet, repeated);
     }
 
@@ -919,7 +992,7 @@
           }
         }
         if (state.l.warning > 0) state.l.warning--;
-        say(state, '状況', 'それ以上は勧めず、お菓子を引っ込めた。');
+        say(state, '状況', `それ以上は勧めず、${state.objects.lastSweet || 'お菓子'}を引っ込めた。`);
       } else {
         pressure(state, pending === 'pushAgain' ? 2 : 1);
         state.interaction.pushDepth++;
@@ -1094,7 +1167,12 @@
         if(C && !state.memory.events.includes('b07_now_asked'))state.memory.events.push('b07_now_asked');
         state.interaction.pending = 'deskAfterNow';
         state.objects.offer = name;
-        say(state, 'L', '受け取るとは言いましたが、今食べるとは言っていません。', 'look');
+        // The permission portrait is the immediate context, but distrust must
+        // also survive a low current warning value (B/C shared history rule).
+        const priorImage=state.dialogue.last.image||'normal';
+        const guarded=bGuarded(state)||priorImage.startsWith('annoyed-');
+        const refusalImage=guarded?(priorImage==='annoyed-front'?'annoyed-front':'annoyed-look'):'look';
+        say(state, 'L', root.LGameItems.foodInfo(name)?.drink?'受け取るとは言いましたが、今飲むとは言っていません。':'受け取るとは言いましたが、今食べるとは言っていません。', refusalImage);
       }
       return;
     }
@@ -1159,6 +1237,7 @@
 
       return [];
     }
+    if (pending === 'kiraStop') return [{id:'yes',label:'はい'},{id:'no',label:'いいえ'}];
     if (pending === 'varietyReason') return [
       {id:'want',label:'食べてほしいから'},
       {id:'unsure',label:'自分でもわからない'},
@@ -1180,7 +1259,7 @@
     if (pending === 'stage3Return') return [{id:'wait',label:'仕事の区切りを待つ'},{id:'urge',label:'もう一度促す'},{id:'withdraw',label:'お菓子を下げる'}];
     if (pending === 'stage3Space') return [{id:'space',label:'少し距離を置く'},{id:'stare',label:'食べる様子を見つめる'},{id:'withdraw',label:'お菓子を下げる'}];
     if (pending === 'stage3Confirm') return [{id:'watch',label:'静かに見守る'}];
-    if (pending === 'deskDecision') return [{id:'place',label:'机に置く'},{id:'now',label:'食べるよう促す'}];
+    if (pending === 'deskDecision') return [{id:'place',label:'机に置く'},{id:'now',label:root.LGameItems.foodInfo(state.objects.offer)?.drink?'飲むよう促す':'食べるよう促す'}];
     if (pending === 'deskAfterNow') return [{id:'place',label:'机に置く'}];
     if (pending === 'motive') return [
       {id:'hungry',label:'食べたそうだから'}, {id:'friend',label:'仲良くなりたいから'}, {id:'watch',label:'食べるところを見たいから'}
@@ -1218,13 +1297,81 @@
   // explicit stop requests, not the suspicion meter or reminders about warnings.
   function record(s){return s.memory.report ||= {warnings:0,afterWarning:0,afterRelease:0,talk:0,observe:0,backs:0,apologies:0,answers:[],roomAnswers:[],cUrges:0,explicitRefusal:false,afterRefusal:0};}
   function countPressure(r,warned,released,refused){if(warned)r.afterWarning++;if(released)r.afterRelease++;if(refused)r.afterRefusal++;}
-  function action(s,type,sweet,source){
+  const FULL_NAME_LINE='よく調べていますね。驚きました。あなたの事も、フルネームで呼んだ方がいいですか？';
+  // Candidate: finish the name event in the present, not by replaying older dialogue.
+  function finishFullName(s){
+    if(s.stage!==2||s.room!=='desk'||s.ending||s.interaction.pending||s.dialogue.last.text!==FULL_NAME_LINE)return false;
+    say(s,'状況','Lは仕事に戻った。','normal');
+    delete s.memory.fullNamePrior;
+    return true;
+  }
+  // R08: HAPPY collection exceptions. Separate per-run counters, never score or record an offer.
+  const HAPPY_REJECTIONS = Object.freeze({
+    ngSexual: Object.freeze({limit:3,image:'annoyed-front',lines:Object.freeze([
+      '品がない冗談ですね。付き合うつもりはありません。',
+      '随分と悪趣味ですね。お断りします。',
+      '私も暇ではないので……こういった事はやめてください。',
+      'あの……気持ち悪いです。やめてください。',
+      'これを差し出して、どういう反応を期待していたんですか？',
+      'これが不適切だという自覚はないんですか？'
+    ])}),
+    ngDirty: Object.freeze({limit:1,image:'detention-warning',lines:Object.freeze([
+      '今すぐ下げてください。',
+      '………それを私に食べろと？ 本気ですか？',
+      'あなたが食べてください。私は結構です。',
+      '……よくそれを私に差し出せましたね…理解できません。'
+    ])})
+  });
+  // R09: opening the input ends only the visible refusal, like the full-name event.
+  function finishHappyRejection(s){
+    if(s.stage!==2||s.room!=='desk'||s.ending||s.interaction.pending||s.objects.desk!==null)return false;
+    const line=s.dialogue.last;
+    if(line.who!=='L'||!Object.values(HAPPY_REJECTIONS).some(rule=>rule.image===line.image&&rule.lines.includes(line.text)))return false;
+    say(s,'状況','Lは仕事に戻った。','normal');
+    return true;
+  }
+  function happyRejection(s,kind) {
+    const rule=HAPPY_REJECTIONS[kind];
+    const history=s.memory.happyRejections ||= {};
+    const previous=history[kind]||{count:0,last:-1};
+    if(previous.count>=rule.limit)return false;
+    const candidates=rule.lines.map((_,i)=>i).filter(i=>i!==previous.last);
+    const chosen=candidates[Math.floor(Math.random()*candidates.length)];
+    history[kind]={count:previous.count+1,last:chosen};
+    s.ui={...(s.ui||{}),sweetDraft:'',sweetDraftConfirmed:false,sweetFormOpen:false};
+    say(s,'L',rule.lines[chosen],rule.image);
+    return true;
+  }
+  function action(s,type,sweet,source,selfUnlocked=false){
     if(s.room!=='desk')return actionCore(s,type,sweet,source);
     if(s.interaction.pending==='ngExit')return;
     if(type==='sweet'&&source==='custom'&&!s.ending&&!s.interaction.pending&&s.objects.desk===null&&s.stage!==3){
-      const decision=classifySweet(sweet);
-      if(decision==='invalid')return false;
-      if(decision==='ng'){
+      const decision=classifySweet(sweet,selfUnlocked);
+      if(decision==='fullName'&&s.stage===2&&s.memory.events.includes('fullname_reaction')){
+        finishFullName(s);
+        return false;
+      }
+      if(decision==='light'&&s.stage===2){
+        finishFullName(s);
+        if(!s.memory.events.includes('kira_mentioned')){
+          s.memory.events.push('kira_mentioned');
+          return false; // Input-only response; no normal action or score.
+        }
+        s.memory.kiraReturnLine={...s.dialogue.last};
+        s.interaction.pending='kiraStop';
+        s.ui={...(s.ui||{}),sweetFormOpen:false,sweetDraft:String(sweet),sweetDraftConfirmed:false};
+        say(s,'L','やめてください。','detention-warning','','warning');
+        return true;
+      }
+      if(decision==='fullName'&&s.stage===2&&!s.memory.events.includes('fullname_reaction')){
+        s.memory.events.push('fullname_reaction');
+        s.ui={...(s.ui||{}),sweetFormOpen:false,sweetDraft:String(sweet),sweetDraftConfirmed:false};
+        say(s,'L',FULL_NAME_LINE,'look');
+        return true;
+      }
+      if(HAPPY_REJECTIONS[decision] && happyRejection(s,decision))return true;
+      if(decision!=='ok'&&decision!=='ng'&&!HAPPY_REJECTIONS[decision])return false;
+      if(decision==='ng'||HAPPY_REJECTIONS[decision]){
         s.interaction.pending='ngExit';s.detention.ngUntil=Date.now()+DETENTION_TIMING.ngPause;
         s.ui={...(s.ui||{}),sweetDraft:'',sweetDraftConfirmed:false,sweetFormOpen:false};
         say(s,'L','……………。','detention-warning');return;
@@ -1234,13 +1381,23 @@
     const result=actionCore(s,type,sweet,source);
     if(s.interaction.inputCount!==before||result===true){
       if(type==='talk'||type==='observe')r[type]++;
-      if(type==='sweet'&&stage!==3){if(!r.firstItem)r.firstItem=String(sweet||'チョコレート').slice(0,35);countPressure(r,w,rel,ref);}
+      if(type==='sweet'&&stage!==3){if(!r.firstItem)r.firstItem=capSweetName(sweet||'チョコレート');countPressure(r,w,rel,ref);}
     }
     return result;
   }
   function answer(s,value){
     if(s.room!=='desk')return answerCore(s,value);
     if(s.interaction.pending==='ngExit')return;
+    if(s.interaction.pending==='kiraStop'){
+      if(!['yes','no'].includes(value))return;
+      delete s.memory.kiraReturnLine;
+      s.interaction.pending=null;
+      if(value==='no'){
+        s.memory.events.push('kira_connection_suspected');
+        enterDetention(s);
+      }else{say(s,'状況','Lは仕事に戻った。','normal');}
+      return;
+    }
     const pending=s.interaction.pending,r=record(s),choice=choices(s).find(c=>c.id===value);
     if(choice){
       if(['back','withdraw'].includes(value)||pending==='cTalk'&&value==='end'&&s.stage3?.cRefusalShown)r.backs++;
@@ -1253,8 +1410,7 @@
     }
     return answerCore(s,value);
   }
-  const SWEET_EN={ 'チョコレート':'CHOCOLATE','ショートケーキ':'SHORTCAKE','プリン':'PUDDING','マカロン':'MACARON','シュークリーム':'CREAM PUFF','ケーキ':'CAKE','クッキー':'COOKIE','ビスケット':'BISCUIT','ドーナツ':'DOUGHNUT','アイス':'ICE CREAM','アイスクリーム':'ICE CREAM','パフェ':'PARFAIT','ゼリー':'JELLY','タルト':'TART','チーズケーキ':'CHEESECAKE','ブラウニー':'BROWNIE','カヌレ':'CANELE','エクレア':'ECLAIR','マドレーヌ':'MADELEINE','フィナンシェ':'FINANCIER','キャンディ':'CANDY','飴':'CANDY','角砂糖':'SUGAR CUBE','大福':'DAIFUKU','いちご大福':'ICHIGO DAIFUKU','羊羹':'YOKAN','ようかん':'YOKAN','団子':'DANGO','みたらし団子':'MITARASHI DANGO','どら焼き':'DORAYAKI','たい焼き':'TAIYAKI','饅頭':'MANJU','まんじゅう':'MANJU','最中':'MONAKA','せんべい':'SENBEI','わらび餅':'WARABI MOCHI','おはぎ':'OHAGI','カステラ':'CASTELLA','桜餅':'SAKURA MOCHI','柏餅':'KASHIWA MOCHI','チョコ':'CHOCOLATE','パンケーキ':'PANCAKE','ワッフル':'WAFFLE','スコーン':'SCONE','ロールケーキ':'ROLL CAKE','モンブラン':'MONT BLANC','ティラミス':'TIRAMISU','バウムクーヘン':'BAUMKUCHEN','グミ':'GUMMY CANDY','マシュマロ':'MARSHMALLOW'};
-  function englishItem(name){return Object.hasOwn(SWEET_EN,name)?SWEET_EN[name]:'OTHER ITEM';}
+  function englishItem(name){return root.LGameItems.foodInfo(name)?.en || 'OTHER ITEM';}
   // Report answers are keyed by question ID + answer ID, not Japanese labels.
   const ANSWER_EN={
   "origin": {
@@ -1382,9 +1538,10 @@
     if(r.answers.some(x=>x.pending.startsWith('interview')))lines.push('','PRE-DETENTION RESPONSES');
     for(const x of r.answers)if(x.pending.startsWith('interview')&&reportAnswerEnglish(x)&&QUESTION_EN[x.pending])lines.push(QUESTION_EN[x.pending]+' : '+reportAnswerEnglish(x));
     if(s.memory.events.includes('interview_released'))lines.push('PREVIOUSLY RELEASED : YES',`OFFERS OR REQUESTS AFTER RELEASE : ${r.afterRelease}`);
+    if(s.memory.events.includes('kira_connection_suspected'))lines.push('','CONNECTION TO KIRA : SUSPECTED');
     if(r.roomAnswers.length)lines.push('','DETENTION RESPONSES');for(const [label,value] of r.roomAnswers)lines.push((Object.prototype.hasOwnProperty.call(ROOM_REPORT_LABEL_EN,label)?ROOM_REPORT_LABEL_EN[label]:label)+' : '+(Object.prototype.hasOwnProperty.call(ROOM_REPORT_VALUE_EN,value)?ROOM_REPORT_VALUE_EN[value]:value));
     lines.push('','I have drawn the conclusion that the subject poses a threat to me.','','RELEASE : DENIED','STATUS : DETAINED','','');return lines.join('\n').replace(/\n{3,}/g,'\n\n');
   }
   function stage3Tick(state,deltaMs) {return C ? C.tick(state,deltaMs):false;}
-  root.LGameEngine = {classifySweet, rememberedSweetReoffer, fresh, action, answer, choices, questionReady, detainedTick, detentionWait, buildReport, stage3Tick, detentionTransitionTick, DETENTION_TIMING };
+  root.LGameEngine = {classifySweet, finishFullName, finishHappyRejection, rememberedSweetReoffer, fresh, action, answer, choices, questionReady, detainedTick, detentionWait, buildReport, stage3Tick, detentionTransitionTick, DETENTION_TIMING };
 })(typeof window === 'undefined' ? globalThis : window);

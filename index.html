@@ -4,8 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Lにお菓子をあげよう</title>
-    <link rel="stylesheet" href="css/style.css?v=1.0">
-    <link rel="stylesheet" href="css/detention.css?v=1.0">
+    <link rel="stylesheet" href="css/style.css?v=1.1-r16">
+    <link rel="stylesheet" href="css/detention.css?v=1.1-r14">
+    <script>try { if (sessionStorage.getItem("lv_DETENTION_NINTH_20261127_started") === "1" && JSON.parse(localStorage.getItem("lproto_DETENTION_NINTH_20261127_p1"))?.room === "detained") document.documentElement.classList.add("restoring-scene"); } catch (_) {}</script>
   </head>
   <body>
     <main>
@@ -15,10 +16,18 @@
           <div class="start-text">
             <p>あなたはLの臨時助手です。<br>仕事中のLにお菓子を差し入れ<br>食べてもらいましょう。</p>
           </div><button id="startGame" type="button">はじめる</button>
-          <div class="end-count">エンディングは全5種類</div>
+          <div id="loopSetting" class="loop-setting" hidden>
+            <button id="loopToggle" class="loop-toggle" type="button" role="switch" aria-checked="false" aria-describedby="loopDescription"><span>周回モード</span><span class="loop-track" aria-hidden="true"></span><span id="loopStatus" class="loop-status" aria-hidden="true">OFF</span></button>
+            <p id="loopDescription">繰り返し遊ぶ際に、一部の操作や演出を短縮できます。</p>
+          </div>
+          <div class="end-count" id="introEndCount">エンディングは全5種類</div>
+          <section id="completeAchievement" class="complete-achievement" hidden aria-label="全エンディング回収"><div class="complete-achievement-row"><svg aria-hidden="true" class="medal" viewBox="0 0 32 36"><path d="M8 22 3 34l7-2 4 4 3-12M24 22l5 12-7-2-4 4-3-12" fill="currentColor" opacity=".65"></path><path d="M16 1c2.5 0 3 2.1 5 2.6 2 .6 3.9-.8 5.4.8 1.5 1.5.4 3.4 1.1 5.3.7 1.9 3 2.6 3 4.8s-2.3 3-3 4.8c-.7 1.9.4 3.8-1.1 5.3s-3.4.2-5.4.8c-2 .5-2.5 2.6-5 2.6s-3-2.1-5-2.6c-2-.6-3.9.8-5.4-.8s-.4-3.4-1.1-5.3C3.8 17.5 1.5 16.7 1.5 14.5s2.3-2.9 3-4.8c.7-1.9-.4-3.8 1.1-5.3S9 4.2 11 3.6C13 3.1 13.5 1 16 1Z" fill="currentColor"></path><circle cx="16" cy="14.5" fill="var(--medal-center)" r="10"></circle><g transform="translate(16 14.5) scale(.68) translate(-16 -14.5)" stroke="currentColor" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 14 18 9.5Q23.5 9.5 24.5 14v7.2h-17Z" fill="var(--medal-center)"/><path d="M8 17.6q2-1.3 4 0t4 0t4 0l4-1.3v4.5H8Z" fill="currentColor" stroke="none" opacity=".8"/><path d="M8 14.3h16" fill="none"/><path d="M14.5 9.2Q13.9 7.7 16.1 4.8Q18 2.2 19.8 5.2Q22 8 20.5 9.5Q17.5 11.1 14.5 9.2Z" fill="currentColor"/><path d="M16.5 7l.1.2m2-.1.1.2m-1 1.1.1.2" stroke="var(--medal-center)"/></g></svg><div class="complete-achievement-copy"><div class="complete-achievement-label">ALL ENDINGS COMPLETED</div><p>すべてのエンディングを回収しました。</p></div></div></section>
+          <div id="endingCollection" class="ending-collection" hidden></div>
+          <div id="secretCollection" class="secret-collection" hidden></div>
         </div>
         <div class="disclaimer">
           <p>このゲームは非公式の二次創作作品です。<br>原作および公式とは関係ありません。</p>
+          <p class="intro-version">ver. 1.1</p>
         </div>
       </section>
       <div id="play">
@@ -41,7 +50,7 @@
         </section>
         <div id="deskStatus" class="deskStatus" aria-live="polite"></div>
         <section class="feed">
-          <div class="current narration" id="current"><span id="speaker" class="speaker" hidden></span><span id="message"></span><span id="sceneAside" class="sceneAside" hidden></span><div id="sceneParts" hidden></div></div>
+          <div class="current narration" id="current"><span id="speaker" class="speaker" hidden></span><span id="message"></span><span id="sceneAside" class="sceneAside" hidden></span><div id="sceneParts" hidden></div><div id="appleMeasure" aria-hidden="true" hidden></div></div>
         </section>
         <div id="detentionQuestionReminder" class="detention-question-reminder" hidden></div>
         <div id="response" class="response" hidden></div>
@@ -62,10 +71,12 @@
           </div>
           <div class="row" id="freeInputRow"><input id="sweetname" maxlength="256" placeholder="ほかのお菓子を入力"><button id="give">渡す</button>
             <button id="cancel">やめる</button>
-          </div><p id="sweetError" class="sweetError" role="alert" hidden>食べられません。</p>
+          </div><div class="sweet-error-slot"><p class="sweetError sweet-error-measure" aria-hidden="true">Lは食用ではないと言っています。
+食べるつもりはないそうです。</p><p id="sweetError" class="sweetError" role="alert" hidden>食べられません。</p></div>
         </div>
         <div id="outcome" class="end" hidden>
-          <h2 class="clear-label">GAME CLEAR</h2><p id="outcomeText"></p>
+          <h2 class="clear-label"><span>GAME CLEAR</span><span id="endingType" class="end-kind"></span></h2><p id="outcomeText"></p>
+          <div id="endingBadge" class="ending-badge" hidden><span class="ending-title-line"><svg aria-hidden="true" class="medal" viewBox="0 0 32 36"><path d="M8 22 3 34l7-2 4 4 3-12M24 22l5 12-7-2-4 4-3-12" fill="currentColor" opacity=".65"></path><path d="M16 1c2.5 0 3 2.1 5 2.6 2 .6 3.9-.8 5.4.8 1.5 1.5.4 3.4 1.1 5.3.7 1.9 3 2.6 3 4.8s-2.3 3-3 4.8c-.7 1.9.4 3.8-1.1 5.3s-3.4.2-5.4.8c-2 .5-2.5 2.6-5 2.6s-3-2.1-5-2.6c-2-.6-3.9.8-5.4-.8s-.4-3.4-1.1-5.3C3.8 17.5 1.5 16.7 1.5 14.5s2.3-2.9 3-4.8c.7-1.9-.4-3.8 1.1-5.3S9 4.2 11 3.6C13 3.1 13.5 1 16 1Z" fill="currentColor"></path><circle cx="16" cy="14.5" fill="var(--medal-center)" r="10"></circle><path d="M16 21 9.8 15c-4-4 2.4-8.2 6.2-3.6 3.8-4.6 10.2-.4 6.2 3.6Z" fill="currentColor"></path></svg><span id="endingTitle" class="ending-title"></span></span><span id="endingTotal"></span></div>
           <div class="retry-row">
             <button id="replay">もう一度遊ぶ</button>
           </div>
@@ -92,16 +103,23 @@
             <button type="button" data-detained-action="sweet">お菓子を渡す</button>
           </div>
         </div>
+
       </section>
-      <div class="footer"><span class="muted">ver. 1.0</span><button id="reset">最初から</button></div>
+      <div class="footer"><span class="muted">ver. 1.1</span><button id="reset">最初から</button></div>
     </main>
     <section id="detentionReport" class="detention-report" hidden aria-label="判定記録">
-      <div class="detention-report-inner"><div id="detentionRecord"></div><div id="detentionSignature" class="detention-report-signature"></div></div>
+      <div class="detention-report-inner"><div id="detentionRecord"></div><div id="detentionSignature" class="detention-report-signature"></div><button id="closeReport" class="close-report" type="button" hidden>閉じる</button></div>
     </section>
+    <dialog id="detentionEndDialog" class="detention-end-dialog" aria-labelledby="detentionEndingType">
+      <h2 id="detentionEndingType"></h2>
+      <div id="detentionEndingBadge" class="ending-badge detention-ending-badge" hidden><span class="ending-title-line"><svg aria-hidden="true" class="medal" viewBox="0 0 32 36"><path d="M8 22 3 34l7-2 4 4 3-12M24 22l5 12-7-2-4 4-3-12" fill="currentColor" opacity=".65"></path><path d="M16 1c2.5 0 3 2.1 5 2.6 2 .6 3.9-.8 5.4.8 1.5 1.5.4 3.4 1.1 5.3.7 1.9 3 2.6 3 4.8s-2.3 3-3 4.8c-.7 1.9.4 3.8-1.1 5.3s-3.4.2-5.4.8c-2 .5-2.5 2.6-5 2.6s-3-2.1-5-2.6c-2-.6-3.9.8-5.4-.8s-.4-3.4-1.1-5.3C3.8 17.5 1.5 16.7 1.5 14.5s2.3-2.9 3-4.8c.7-1.9-.4-3.8 1.1-5.3S9 4.2 11 3.6C13 3.1 13.5 1 16 1Z" fill="currentColor"></path><circle cx="16" cy="14.5" fill="var(--medal-center)" r="10"></circle><path d="M16 21 9.8 15c-4-4 2.4-8.2 6.2-3.6 3.8-4.6 10.2-.4 6.2 3.6Z" fill="currentColor"></path></svg><span id="detentionEndingTitle" class="ending-title"></span></span><span id="detentionEndingTotal"></span></div>
+      <p>最初から遊びますか？</p>
+      <div class="detention-dialog-actions"><button id="detentionEndBack" type="button" autofocus>戻る</button><button id="detentionEndRestart" type="button">最初から</button></div>
+    </dialog>
     <div id="detentionBlackout" aria-hidden="true"></div>
-    <script src="js/state.js"></script>
-    <script src="js/c-stage.js"></script>
-    <script src="js/engine.js?v=1.0"></script>
-    <script src="js/main.js?v=1.0"></script>
+    <script src="js/state.js?v=1.1-r14"></script>
+    <script src="js/c-stage.js?v=1.1-r14"></script>
+    <script src="js/engine.js?v=1.1-r14"></script>
+    <script src="js/main.js?v=1.1-r14"></script>
   </body>
 </html>

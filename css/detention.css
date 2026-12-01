@@ -286,11 +286,14 @@ body:has(#detained:not([hidden])):has(#intro[hidden]) #reset {
 }
 
 #detentionNotice {
-  min-height: calc(100vh - 84px);
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
   display: grid;
   align-content: center;
-  justify-items: stretch;
-  padding: 0;
+  justify-items: center;
+  padding: 0 22px;
   background: transparent;
   color: #263039;
 }
@@ -306,7 +309,7 @@ body:has(#detained:not([hidden])):has(#intro[hidden]) #reset {
   border-color: #C9CFD1;
   color: #263039;
   background: white;
-  width: 100%;
+  width: min(100%, 526px);
 }
 
 body:has(#detentionNotice:not([hidden])) .footer {
@@ -337,7 +340,7 @@ body:has(#intro:not([hidden])) #detentionNotice {
 
 @media(max-width:530px) {
   #detentionNotice {
-    min-height: calc(100vh - 40px);
+    padding: 0 14px;
   }
   #detentionNotice button {
     font-size: 17px;
@@ -446,15 +449,20 @@ body:has(#detentionReport:not([hidden])) .footer {
 /* Text wrapping and typography for the detention screen. */
 
 #detained #detainedMessage {
+  display: block;
   white-space: pre-wrap;
   line-break: strict;
   word-break: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  text-wrap: wrap;
+  text-spacing-trim: trim-auto;
 }
 
 #detained #detainedChoices button, #detained .detainedActions button {
   line-break: strict;
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 #detained .detainedText {
@@ -469,7 +477,9 @@ body:has(#detentionReport:not([hidden])) .footer {
   white-space: pre-wrap;
   line-break: strict;
   word-break: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  text-wrap: wrap;
+  text-spacing-trim: trim-auto;
 }
 
 @media(max-width:530px) {
@@ -477,3 +487,36 @@ body:has(#detentionReport:not([hidden])) .footer {
     line-height: 1.6;
   }
 }
+
+/* Ending collection is deliberately subordinate to the final room image. */
+.detention-ending-badge { color: #999; }
+.detention-ending-badge .ending-title { color: #B6B6B6; }
+.detention-report .close-report { display: block; margin: 18px 0 0 auto; padding: 8px 15px; min-height: 40px; border: 1px solid #666; border-radius: 3px; background: #000; color: #CCC; font: inherit; cursor: pointer; }
+
+/* The completed detention room stays untouched until the restart request. */
+.detention-end-dialog { box-sizing:border-box; width:min(360px, calc(100% - 32px)); max-width:100%; padding:24px; border:1px solid #444; border-radius:5px; background:#171717; color:#DEDEDE; font-family:inherit; }
+.detention-end-dialog:not([open]) { display:none; }
+.detention-end-dialog::backdrop { background:rgba(0,0,0,.60); }
+.detention-end-dialog h2 { margin:0 0 14px; font-size:13px; letter-spacing:.07em; font-weight:600; }
+.detention-end-dialog .ending-badge { margin:0; gap:10px; }
+.detention-end-dialog .ending-title-line { background:#272727; --medal-center:#272727; }
+.detention-end-dialog .ending-title-line .medal { color:#949494; }
+.detention-end-dialog .ending-title { color:#C8C8C8; }
+.detention-end-dialog p { margin:20px 0 16px; font-size:14px; line-height:1.6; }
+.detention-dialog-actions { display:flex; justify-content:flex-end; gap:8px; }
+.detention-dialog-actions button { min-height:40px; border:1px solid #555; border-radius:4px; background:#252525; color:#DDD; font:inherit; font-size:13px; padding:7px 15px; cursor:pointer; }
+.detention-dialog-actions button:focus-visible { outline:2px solid #AAA; outline-offset:2px; }
+@media(max-width:350px) { .detention-end-dialog { padding:18px; } }
+
+/* Detention has its own quiet, legible dialog; no chip background. */
+.detention-end-dialog {padding:21px 22px;width:min(340px,calc(100% - 32px))}
+.detention-end-dialog h2 {margin:0 0 14px;color:#E5E5E5}
+#detentionEndingBadge {align-items:center;gap:6px}
+#detentionEndDialog .ending-title-line {background:none;padding:0;gap:8px;--medal-center:#171717}
+#detentionEndDialog .ending-title {font-size:16px;color:#E3E3E3}
+#detentionEndingTotal {font-size:11px;color:#A9A9A9}
+.detention-end-dialog p {margin:16px 0 15px}
+
+/* Do not paint the default start screen while a saved scene is being restored. */
+html.restoring-scene { background: #000; }
+html.restoring-scene body { visibility: hidden; }
