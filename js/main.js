@@ -173,8 +173,6 @@
   }
 
   let sceneTimer = null;
-  let resetRenderDeferred=false;
-  const resetDialogOpen=()=>$('resetDialog')?.open===true;
   function cancelSceneTimer() {
     if (sceneTimer !== null) { clearTimeout(sceneTimer); sceneTimer = null; }
   }
@@ -311,7 +309,7 @@
   }
   function scheduleRender(at) {
     if(!$('intro').hidden)return;
-    sceneTimer=setTimeout(()=>{sceneTimer=null;if(resetDialogOpen()){resetRenderDeferred=true;return;}render();},Math.max(0,at-Date.now()));
+    sceneTimer=setTimeout(()=>{sceneTimer=null;render();},Math.max(0,at-Date.now()));
   }
   function render({autonomousSpeech=false}={}) {
     cancelSceneTimer();
@@ -687,27 +685,9 @@
       if(!confirm(ending.type+'\n'+ending.title+'\nENDING '+normalEndingCount()+' / 5\n\n最初から遊びますか？'))return;
       returnToIntro();return;
     }
-    const dialog=$('resetDialog');
-    if(typeof dialog.showModal==='function'){
-      if(!dialog.open){clearCOperation();dialog.showModal();}
-      return;
-    }
-    // Older browsers without HTML dialog support keep the original confirmation.
     if (!confirm('最初から始めますか？')) return;
     returnToIntro();
   });
-
-  function closeResetDialog(restart=false){
-    const dialog=$('resetDialog');
-    if(!dialog.open)return;
-    dialog.close();clearCOperation();waitLast=Date.now();
-    const deferred=resetRenderDeferred;resetRenderDeferred=false;
-    if(restart)returnToIntro();
-    else if(deferred)render();
-  }
-  $('resetBack').addEventListener('click',()=>closeResetDialog());
-  $('resetRestart').addEventListener('click',()=>closeResetDialog(true));
-  $('resetDialog').addEventListener('cancel',event=>{event.preventDefault();closeResetDialog();});
 
   $('detentionEndBack').addEventListener('click',()=>{const dialog=$('detentionEndDialog');if(dialog.open)dialog.close();});
   $('detentionEndRestart').addEventListener('click',()=>{const dialog=$('detentionEndDialog');if(!dialog.open)return;dialog.close();returnToIntro();});
@@ -788,7 +768,7 @@
   function updateCClock(){
     const now=Date.now(),elapsed=Math.max(0,now-cLastTick);cLastTick=now;
     if(cAutoReadUntil && now>=cAutoReadUntil){cAutoReadUntil=0;$('foodNext').disabled=false;}
-    if(resetDialogOpen()||document.visibilityState!=='visible'||!$('intro').hidden) return;
+    if(document.visibilityState!=='visible'||!$('intro').hidden) return;
     if(game.stage!==3||game.ending||game.room!=='desk') return;
     if(game.stage3?.phase==='placed' && !game.interaction.pending &&
        (cPointers.size || cKeys.size || now<cReleaseUntil)) return;
@@ -811,14 +791,12 @@
     clearCOperation();waitLast=Date.now();
     if(document.visibilityState === 'visible' && !$('intro').hidden){renderCollection();return;}
     if (document.visibilityState !== 'visible') return;
-    if(resetDialogOpen()){resetRenderDeferred=true;return;}
     if (Engine.detainedTick(game)) render({autonomousSpeech:true});
     else if(game.room==='detentionNotice'||['forcedYes','ngExit'].includes(game.interaction.pending))render();
   });
   if (typeof window.addEventListener === 'function') window.addEventListener('pagehide',()=>{if(game.room==='detained'||game.stage3?.sequence?.[game.stage3.index]?.appleAuto||(game.stage===3&&game.stage3?.phase==='placed'))save();});
   if (typeof window.addEventListener === 'function') window.addEventListener('pageshow', () => {
     waitLast=Date.now();cLastTick=Date.now();
-    if(resetDialogOpen()){resetRenderDeferred=true;return;}
     if(!$('intro').hidden){renderCollection();return;}
     if (Engine.detainedTick(game)) render({autonomousSpeech:true});
     else if(game.room==='detentionNotice'||['forcedYes','ngExit'].includes(game.interaction.pending))render();
