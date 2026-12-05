@@ -1281,3 +1281,29 @@ body:has(.intro:not([hidden])) #play,body:has(.intro:not([hidden])) #detained,bo
   #freeInputRow #sweetname { width:100%; min-width:0; }
   #freeInputRow #give, #freeInputRow #cancel { white-space:nowrap; }
 }
+
+/* R17-01: retain the native-size button slot and the existing disabled guard. */
+#play #replay:disabled { visibility:hidden; }
+/* Remove only the browser tap overlay; preserve the authored :active and focus styles. */
+button { -webkit-tap-highlight-color: transparent; }
+
+/* ver.1.2: adopted guide entrance and SUGAR packet */
+
+.guide-access{display:flex;justify-content:center;margin:12px auto 0;}
+.guide-access a{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;color:#52636b;font-size:12px;font-weight:400;line-height:1.5;text-decoration:none;white-space:nowrap;border-radius:4px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+.guide-access .face{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:29px;padding:4px 11px;border-radius:4px;transition:background .18s,color .18s,border-color .18s;}
+.guide-access a:hover .face,.guide-access a:focus-visible .face{background:#e9eded;color:#263039;}
+.guide-access a:active .face{background:#dce5e7;}
+.guide-access a:focus-visible,.packet-link:focus-visible{outline:2px solid #547a8e;outline-offset:2px;}
+.guide-access .arrow{width:6px;height:6px;border-top:1px solid currentColor;border-right:1px solid currentColor;transform:rotate(45deg);margin-right:2px;opacity:.8;}
+/* A: simple outlined button, B: quiet gray button, C: text with a fine underline. */
+.guide-access .face{border:1px solid #c9cfd1;background:#fff;}
+.hidden-link{color:#67737A;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.hidden-link{position:absolute;display:grid;place-items:center;width:44px;height:44px;z-index:1}.hidden-link svg{overflow:visible;display:block;transition:transform .25s ease,color .25s ease}.hidden-link:active svg{transform:scale(.92)}
+.packet-link{left:0;bottom:8px}.packet-link svg{width:31px;height:23px;color:#778287}.packet-link .tear{transform-origin:28px 5px;transition:transform .23s ease}.packet-link:hover svg,.packet-link:focus-visible svg{transform:rotate(-7deg)}.packet-link:hover .tear,.packet-link:focus-visible .tear{transform:translate(3px,-3px) rotate(11deg)}
+/* Position override ONLY. Exact original sugar SVG, size, hover animation. */
+.intro .disclaimer .packet-link{position:relative;left:auto;bottom:auto;margin:0 auto;}
+.packet-link:active svg,.packet-link.touching svg{transform:rotate(-7deg)}
+.packet-link:active .tear,.packet-link.touching .tear{transform:translate(3px,-3px) rotate(11deg)}
+
+@media(prefers-reduced-motion:reduce){.hidden-link,.hidden-link *,.guide-access *{transition:none!important;animation:none!important}}

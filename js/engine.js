@@ -67,8 +67,8 @@
       if(ngDirty)return 'ngDirty';
       if(ngSexual)return 'ngSexual';
     }
-    if(/[=＝]/.test(name)&&!['fullName','detective'].includes(special))return 'invalid';
-    if(['self','love','kiss'].includes(special)&&selfUnlocked)return 'ok';
+    if(/[=＝]/.test(name)&&!['fullName','detective'].includes(special)&&!(special==='character'&&root.LGameItems.r17CharacterEquals(name)))return 'invalid';
+    if(selfUnlocked&&(['self','love','kiss'].includes(special)||root.LGameItems.r17Unlocks.has(special)))return 'ok';
     return special||'ok';
   }
 
@@ -513,14 +513,14 @@
         // ordinary response may shift subtly. No new question or free progress:
         // the player still decides when to offer another sweet.
         const apologized=state.memory.events.includes('interview_released')&&state.memory.events.some(e=>e.startsWith('preinterview:')&&e.endsWith(':sorry'));
-        const wary=l.warning===3||apologized;
         // Carry the guarded cue's gaze away only within consecutive ordinary talk.
-        // No change to priority conversations, history, or the existing tone test.
+        // Preserve priority conversations, history and portrait selection.
         const prior=state.dialogue.last;
         const afterGuardedCue=repeated&&(bGuarded(state)||l.warning>=2)&&
           ((prior.text==='…………何ですか？'&&prior.image==='annoyed-look')||
            (['聞いていますよ。','聞こえています。'].includes(prior.text)&&prior.image==='annoyed-away'));
         const img=afterGuardedCue?'annoyed-away':responseImage==='look'&&['front','aware-front'].includes(prior.image)&&l.interest>=3&&l.warning<=1&&!bGuarded(state)?'front':responseImage;
+        const wary=l.warning===3||apologized||(repeated&&bGuarded(state)&&img==='annoyed-away');
         say(state, 'L', wary ? (repeated?'聞こえています。':'他にもまだなにか？') : (repeated?'聞いていますよ。':'他にも何かありますか？'), img);
       } else {
         say(state, 'L', repeated ? 'それで？' : '何か用ですか？', responseImage);
@@ -668,7 +668,9 @@
     const ordinaryRepeatedHeart = C && image === 'look' && chosen===name && count>=2 &&
       !has('stage2_typed_different_rejected') && root.LGameItems.heartItem(name) &&
       C.permissionPlacementPreviewImage(state,name,image)==='annoyed-front';
-    say(state, 'L', text, ordinaryRepeatedHeart ? 'annoyed-front' : image);
+    // Ordinary permission stays averted; the C waiting instruction faces the player.
+    const permissionImage=root.LGameItems.heartItem(name)?(ordinaryRepeatedHeart ? 'annoyed-front' : image):(cImage==='annoyed-away'?'annoyed-away':'normal');
+    say(state, 'L', text, permissionImage);
   }
 
   // Stage 2 uses two layers: lifetime history for recognition, stage-specific
@@ -872,7 +874,7 @@
       state.objects.desk = null;
       state.memory.events.push('first_eat');
       state.ending='firstEat';
-      say(state,'状況',`L「……まだ待っていたんですか。」\n小さく息をつき、Lは${name}を手に取った。\nLは${name}を一口食べた。「これで満足ですか」とでも言いたげにこちらを見ながら食べ終え、また仕事に戻った。`,'look');
+      say(state,'状況',`L「……まだ待っていたんですか。」\n${root.LGameItems.foodInfo(name)?.en==='WEDDING CAKE'?'小さく息をつき、':`小さく息をつき、Lは${name}を手に取った。\n`}Lは${name}を一口食べた。「これで満足ですか」とでも言いたげにこちらを見ながら食べ終え、また仕事に戻った。`,'look');
     }
   }
 
@@ -1305,6 +1307,41 @@
     delete s.memory.fullNamePrior;
     return true;
   }
+  // R17: one conversation per run and alias group. These are not offers.
+  const R17_CONVERSATIONS=Object.freeze({
+    r17B01:{line:'熱心に調べてますね。何か成果はありましたか？',repeat:'ロジャー・ラヴィーが管理しています。'},
+    r17B02:{line:'死神ですか。質問したいことがありますし、食べないでおきます。',repeat:'本人の了承は得ていますか？'},
+    r17B03:{line:'友達ですか……食べずに取っておくことにします。',repeat:'一人で十分だそうです。',happy:true},
+    r17B04:{line:'これはお菓子じゃないですよね。………行き先は、もう決めてあるんですか？',repeat:'Lの予定は全て埋まりました。',happy:true}
+  });
+  const r17ConversationEligible=s=>s.stage===2&&s.room==='desk'&&s.progress.noticed&&!s.ending&&!s.interaction.pending&&s.objects.desk===null;
+  function r17ConversationStatus(s,kind,happy=false){
+    if(!Object.hasOwn(R17_CONVERSATIONS,kind))return null;
+    const rule=R17_CONVERSATIONS[kind];
+    const seen=s.memory.events.includes(kind+'_seen');
+    if(!r17ConversationEligible(s))return {available:false,message:null};
+    if(rule.happy&&!happy)return {available:false,message:root.LGameItems.specialMessage(kind)};
+    if(seen)return {available:false,message:rule.repeat};
+    if(kind==='r17B04'&&(bGuarded(s)||s.l.warning>1))return {available:false,message:root.LGameItems.specialMessage(kind)};
+    return {available:true};
+  }
+  function finishR17Conversation(s){
+    if(!r17ConversationEligible(s))return false;
+    const line=s.dialogue.last,kind=line.r17Conversation;
+    if(!Object.hasOwn(R17_CONVERSATIONS,kind)||line.who!=='L'||line.text!==R17_CONVERSATIONS[kind].line||!s.memory.events.includes(kind+'_seen'))return false;
+    say(s,'状況','Lは仕事に戻った。','normal');
+    return true;
+  }
+  function r17Conversation(s,kind,raw,happy){
+    const status=r17ConversationStatus(s,kind,happy);
+    if(!status?.available)return false;
+    const image=kind==='r17B03'?(bGuarded(s)?'annoyed-front':bFrontImage(s,'assessment')):'look';
+    s.memory.events.push(kind+'_seen');
+    s.ui={...(s.ui||{}),sweetFormOpen:false,sweetDraft:String(raw),sweetDraftConfirmed:false};
+    say(s,'L',R17_CONVERSATIONS[kind].line,image);
+    s.dialogue.last.r17Conversation=kind;
+    return true;
+  }
   // R08: HAPPY collection exceptions. Separate per-run counters, never score or record an offer.
   const HAPPY_REJECTIONS = Object.freeze({
     ngSexual: Object.freeze({limit:3,image:'annoyed-front',lines:Object.freeze([
@@ -1343,6 +1380,15 @@
     return true;
   }
   function action(s,type,sweet,source,selfUnlocked=false){
+    // Guard before actionCore (including A, C and detention), not just the UI.
+    if(type==='sweet'&&source==='custom'){
+      const kind=classifySweet(sweet,selfUnlocked);
+      if(Object.hasOwn(R17_CONVERSATIONS,kind)){
+        if(!r17ConversationEligible(s))return false;
+        finishR17Conversation(s);
+        return r17Conversation(s,kind,sweet,selfUnlocked);
+      }
+    }
     if(s.room!=='desk')return actionCore(s,type,sweet,source);
     if(s.interaction.pending==='ngExit')return;
     if(type==='sweet'&&source==='custom'&&!s.ending&&!s.interaction.pending&&s.objects.desk===null&&s.stage!==3){
@@ -1378,7 +1424,17 @@
       }
     }
     const r=record(s),before=s.interaction.inputCount,stage=s.stage,w=r.warnings>0,rel=s.memory.events.includes('interview_released'),ref=r.explicitRefusal;
+    // Only a real unlocked B custom offer grants a post-food reaction. Old
+    // saves may contain these words as previously ordinary items; do not infer
+    // an unlock from those saved strings or change any scoring/report fields.
+    const postName=type==='sweet'&&stage===2&&source==='custom'&&selfUnlocked&&
+      root.LGameItems.r17PostFood?.(sweet)?capSweetName(sweet||''):null;
+    const postCount=postName?(Number(s.memory.customOffers?.byName?.[postName])||0):0;
     const result=actionCore(s,type,sweet,source);
+    if(postName&&(Number(s.memory.customOffers?.byName?.[postName])||0)>postCount){
+      const granted=s.memory.r17PostFoodOffers ||= [];
+      if(!granted.includes(postName))granted.push(postName);
+    }
     if(s.interaction.inputCount!==before||result===true){
       if(type==='talk'||type==='observe')r[type]++;
       if(type==='sweet'&&stage!==3){if(!r.firstItem)r.firstItem=capSweetName(sweet||'チョコレート');countPressure(r,w,rel,ref);}
@@ -1543,5 +1599,5 @@
     lines.push('','I have drawn the conclusion that the subject poses a threat to me.','','RELEASE : DENIED','STATUS : DETAINED','','');return lines.join('\n').replace(/\n{3,}/g,'\n\n');
   }
   function stage3Tick(state,deltaMs) {return C ? C.tick(state,deltaMs):false;}
-  root.LGameEngine = {classifySweet, finishFullName, finishHappyRejection, rememberedSweetReoffer, fresh, action, answer, choices, questionReady, detainedTick, detentionWait, buildReport, stage3Tick, detentionTransitionTick, DETENTION_TIMING };
+  root.LGameEngine = {classifySweet, finishFullName, finishHappyRejection, finishR17Conversation, r17ConversationStatus, rememberedSweetReoffer, fresh, action, answer, choices, questionReady, detainedTick, detentionWait, buildReport, stage3Tick, detentionTransitionTick, DETENTION_TIMING };
 })(typeof window === 'undefined' ? globalThis : window);

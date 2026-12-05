@@ -220,6 +220,7 @@
   item('TSUKIGESHO',['月化粧']);
   item('HAGI NO TSUKI',['萩の月']);
   item('MOONLIGHT COOKIE',['ムーンライト','ムーンライトクッキー']);
+  item('WEDDING CAKE',['ウェディングケーキ','ウエディングケーキ','wedding cake']);
   // Only supported combinations are interpreted, not arbitrary free-form text.
   function foodInfo(raw) {
     const k=compact(raw), exact=items.get(k);
@@ -238,7 +239,7 @@
     return null;
   }
   function appleItem(raw){const k=compact(raw);return /りんご|林檎|あっぷる|apple/.test(k.replaceAll('pineapple',''));}
-  const lightNames=new Set(['夜神月','夜神','月','らいと','light','light yagami','yagami light','やがみらいと','やがみ','ライトくん','月くん','夜神ライト','ライトヤガミ','ヤガミライト','キラ','Kira'].map(compact));
+  const lightNames=new Set(['夜神月','夜神くん','夜神君','やがみくん','Yagami-kun','Yagami kun','月','らいと','light','light yagami','yagami light','やがみらいと','ライトくん','月くん','夜神ライト','ライトヤガミ','ヤガミライト','キラ','Kira'].map(compact));
   // R11: full names only; do not extend short aliases (light, らいと, キラ, etc.) to substring matching.
   const lightFullNames=['夜神月','light yagami','yagami light','やがみらいと','夜神ライト','ライトヤガミ','ヤガミライト'].map(compact);
   const characterNames=new Set(['L','エル','竜崎','龍崎','りゅうざき','L Lawliet','エルローライト','ローライト','Ryuzaki','Ryūzaki','リューク','Ryuk','弥海砂','海砂','ミサ','ミサミサ','Misa Amane','Misa','Amane Misa','ワタリ','Watari','渡','キルシュワイミー','Quillsh Wammy','ニア','Near','Nate River','ネイトリバー','メロ','Mello','Mihael Keehl','ミハエルケール','マット','Matt','Mail Jeevas','夜神総一郎','総一郎','Soichiro Yagami','夜神粧裕','粧裕','Sayu Yagami','夜神幸子','幸子','Sachiko Yagami','松田桃太','松田','Touta Matsuda','Tota Matsuda','相沢周市','相沢','Shuichi Aizawa','模木完造','模木','Kanzo Mogi','宇生田広数','宇生田','Hirokazu Ukita','伊出英基','伊出','Hideki Ide','南空ナオミ','ナオミ','Naomi Misora','レイペンバー','Raye Penber','レム','Rem','ジェラス','Jealous','Gelus','魅上照','魅上','Teru Mikami','高田清美','高田','Kiyomi Takada','出目川仁','出目川','Hitoshi Demegawa','火口卿介','火口','Kyosuke Higuchi','ロジャー','Roger','シドウ','Sidoh','死神大王','キングオブデス','Beyond Birthday','ビヨンドバースデイ','BB'].map(compact));
@@ -256,6 +257,87 @@
   aliases('handcuffs','手錠|てじょう|手枷|手かせ|ハンドカフ|handcuffs|handcuff');
   function heartItem(raw){return /はーと|♡|♥|heart/.test(compact(raw));}
   function timedItem(raw){const k=compact(raw);if(/誕生日|たんじょうび|ばーすでー|birthday/.test(k))return 'birthday';if(/ばれんたいん|valentine|本命ちょこ|ほんめいちょこ/.test(k))return 'valentine';return appleItem(raw)?'apple':null;}
+  // R17-02: exact additions only. B conversation and food events are not activated here.
+  const r17Rules = [
+    {"id":"r17Yagami","group":"夜神姓","words":["夜神","やがみ","Yagami"],"msg":"Lは下の名前を知りたいようです。","unlocked":false,"dynamic":false},
+    {"id": "r17A01", "group": "まくら", "words": ["まくら", "枕", "pillow"], "msg": "まだ眠る予定はないそうです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A02", "group": "睡眠", "words": ["睡眠", "すいみん", "sleep"], "msg": "今のところ必要ないそうです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A03", "group": "椅子", "words": ["椅子", "いす", "chair"], "msg": "今の椅子が気に入ってるようです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A04", "group": "書類", "words": ["書類", "しょるい", "documents", "paperwork"], "msg": "仕事を増やさないでください。", "unlocked": false, "dynamic": false},
+    {"id": "r17A05", "group": "メモ用紙", "words": ["メモ用紙", "メモ", "メモ帳", "notepad", "memo paper", "めもようし"], "msg": "仕事を増やさないでください。", "unlocked": false, "dynamic": false},
+    {"id": "r17A06", "group": "紙", "words": ["紙", "paper"], "msg": "Lは紙を食べません。", "unlocked": false, "dynamic": false},
+    {"id": "r17A07", "group": "探偵", "words": ["探偵", "たんてい", "detective"], "msg": "Lは同業者に興味がないそうです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A08", "group": "推理", "words": ["推理", "すいり", "deduction", "reasoning"], "msg": "Lは自分の推理を超えるものしか受け取らないそうです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A09", "group": "テニス", "words": ["テニス", "ラケット", "テニスラケット", "tennis", "tennis racket", "racket", "tennis racquet", "racquet"], "msg": "対戦相手は決まっているみたいです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A10", "group": "正義", "words": ["正義", "せいぎ", "justice"], "msg": "すでにLの手元にあるそうです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A11", "group": "嘘", "words": ["嘘", "嘘つき", "うそ", "うそつき", "lie", "liar"], "msg": "嘘かどうかは、Lが判断します。", "unlocked": false, "dynamic": false},
+    {"id": "r17A12", "group": "証拠", "words": ["証拠", "しょうこ", "証拠品", "evidence"], "msg": "Lに保管されてしまいました。", "unlocked": false, "dynamic": false},
+    {"id": "r17A13", "group": "容疑者", "words": ["容疑者", "ようぎしゃ", "suspect"], "msg": "Lは自分で検挙したいようです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A14", "group": "アリバイ", "words": ["アリバイ", "alibi"], "msg": "Lには必要ないようです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A15", "group": "携帯電話", "words": ["携帯電話", "携帯", "スマホ", "スマートフォン", "mobile phone", "cell phone", "smartphone", "けいたいでんわ"], "msg": "入手済みのようです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A16", "group": "チェス", "words": ["チェス", "chess"], "msg": "対局相手は決まっているようです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A17", "group": "休憩", "words": ["休憩", "休日", "きゅうけい", "きゅうじつ", "休み", "休息", "きゅうそく", "rest", "break", "day off"], "msg": "使い道がないようです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A18", "group": "毛布", "words": ["毛布", "布団", "もうふ", "ふとん", "blanket", "futon"], "msg": "気持ちだけ受け取ってもらえました。", "unlocked": false, "dynamic": false},
+    {"id": "r17A19", "group": "ベッド", "words": ["ベッド", "寝台", "bed"], "msg": "移動する予定はないそうです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A20", "group": "死神の目", "words": ["死神の目", "しにがみのめ", "死神の眼", "shinigami eyes"], "msg": "寿命を半分にするつもりはないそうです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A21", "group": "事件", "words": ["事件", "じけん", "incident"], "msg": "依頼は差し入れとは別にお願いします。", "unlocked": false, "dynamic": false},
+    {"id": "r17A22", "group": "心臓", "words": ["心臓", "しんぞう"], "msg": "心臓まで差し入れる必要はないそうです。", "unlocked": false, "dynamic": false},
+    {"id": "r17A23", "group": "ハグ", "words": ["ハグ", "抱擁", "ほうよう", "hug", "embrace", "抱きしめる", "抱き締める", "だきしめる", "抱きしめて", "抱き締めて", "だきしめて", "抱きしめ", "抱き締め", "だきしめ", "抱きしめたい", "抱き締めたい", "だきしめたい", "抱きしめられたい", "抱き締められたい", "だきしめられたい", "hug me", "hug you", "hold me", "hold you", "embrace me", "embrace you", "I want to hug you", "I want to be hugged"], "msg": "気持ちだけ受け取ってもらえました。", "unlocked": true, "dynamic": false},
+    {"id": "r17C01", "group": "信頼", "words": ["信頼", "信用", "しんらい", "しんよう", "trust"], "msg": "差し入れだけでは得られないようです。", "unlocked": true, "dynamic": false},
+    {"id": "r17C02", "group": "心", "words": ["心", "こころ", "my feelings"], "msg": "まだ受け取ってもらえないようです。", "unlocked": true, "dynamic": false},
+    {"id": "r17C03", "group": "約束", "words": ["約束", "やくそく", "promise"], "msg": "まずは信頼を得る必要がありそうです。", "unlocked": true, "dynamic": false},
+    {"id": "r17C04", "group": "幸せ", "words": ["幸せ", "しあわせ", "幸福", "happiness"], "msg": "形のあるものにしてください。", "unlocked": true, "dynamic": false},
+    {"id": "r17C05", "group": "未来", "words": ["未来", "みらい", "future"], "msg": "目の前の仕事を優先するそうです。", "unlocked": true, "dynamic": false},
+    {"id": "r17D01", "group": "二人称", "words": ["あなた", "貴方", "君", "きみ", "お前", "おまえ", "あんた", "貴殿", "おたく", "you", "貴女", "貴男"], "msg": "", "unlocked": true, "dynamic": true},
+    {"id": "r17D02", "group": "恋人", "words": ["恋人", "こいびと", "彼氏", "彼女", "lover", "boyfriend", "girlfriend", "かれし", "かのじょ"], "msg": "誰の恋人なのか、まず確認が必要だそうです。", "unlocked": true, "dynamic": false},
+    {"id": "r17D03", "group": "指輪", "words": ["指輪", "ゆびわ", "リング", "ring"], "msg": "今のところ身につける予定はないそうです。", "unlocked": true, "dynamic": false},
+    {"id": "r17D04", "group": "婚約指輪", "words": ["婚約指輪", "結婚指輪", "エンゲージリング", "マリッジリング", "ウェディングリング", "engagement ring", "wedding ring", "婚約ゆびわ", "こんやくゆびわ", "結婚ゆびわ", "けっこんゆびわ", "ウエディングリング", "こんやく指輪", "けっこん指輪"], "msg": "まずはLの信頼を得る必要がありそうです。", "unlocked": true, "dynamic": false},
+    {"id": "r17D05", "group": "結婚", "words": ["結婚", "けっこん", "marriage"], "msg": "今はそういう話をする段階ではないようです。", "unlocked": true, "dynamic": false},
+    {"id":"r17B01","group":"ワイミーズハウス","words":["ワイミーズハウス","Wammy's House","Wammy’s House"],"msg":"ロジャー・ラヴィーが管理しています。","unlocked":false,"dynamic":false},
+    {"id":"r17B02","group":"死神","words":["死神","しにがみ","shinigami","god of death"],"msg":"本人の了承は得ていますか？","unlocked":false,"dynamic":false},
+    {"id":"r17B03","group":"友達","words":["友達","友人","ともだち","ゆうじん","親友","friend","best friend","しんゆう"],"msg":"友達は必要ないそうです。","unlocked":false,"dynamic":false},
+    {"id":"r17B04","group":"デート","words":["デート","date"],"msg":"今のところ予定は空いていないそうです。","unlocked":false,"dynamic":false}
+  ];
+  const r17Unlocks=new Set(r17Rules.filter(r=>r.unlocked).map(r=>r.id));
+  const r17Messages=Object.fromEntries(r17Rules.map(r=>[r.id,r.msg]));
+  for(const r of r17Rules)for(const name of r.words){
+    const key=compact(name);
+    if(specialAliases.has(key)||characterNames.has(key)||lightNames.has(key)||foodInfo(name)||heartItem(name)||timedItem(name))throw Error('R17 dictionary collision: '+name);
+    specialAliases.set(key,r.id);
+  }
+  const r17CharacterNames=[
+    "夜神さん", "やがみさん", "Yagami-san", "Yagami san",
+    "シブタク", "渋井丸拓男", "しぶいまるたくお", "Shibutaku", "Takuo Shibuimaru", "Shibuimaru Takuo",
+    "リンド・L・テイラー", "リンドLテイラー", "リンド＝L＝テイラー", "Lind L Tailor", "Lind L. Tailor", "アイバー",
+    "ティエリ・モレロ", "Aiber", "Thierry Morello", "Tierry Morello", "ウエディ", "ウェディ",
+    "メリー・ケンウッド", "Wedy", "Weddy", "Merrie Kenwood", "Mary Kenwood", "ハル・リドナー",
+    "リドナー", "Halle Lidner", "ステファン・ジェバンニ", "ジェバンニ", "Stephen Gevanni", "アンソニー・レスター",
+    "レスター", "Anthony Rester", "スティーブ・メイスン", "メイスン", "Steve Mason", "ロッド・ロス",
+    "ロッドロス", "Rod Ross", "ジャック・ネイロン", "ネイロン", "Jack Neylon", "音原田九郎",
+    "音原田", "恐田奇一郎", "恐田", "奈南川零司", "なみかわれいじ", "Reiji Namikawa",
+    "三堂芯吾", "みどうしんご", "Shingo Mido", "尾々井剛", "紙村英", "樹多正彦",
+    "きだまさひこ", "Masahiko Kida", "葉鳥新義", "鷹橋鋭一", "Eiichi Takahashi", "アラモニア・ジャスティン・ビヨンドメーソン",
+    "アラモニア・ジャスティン・ビヨンドルメーソン", "アラモニア＝ジャスティン＝ビヨンドルメーソン", "Armonia Justin Beyondormason", "デリダブリー", "Deridovely", "ダリル・ギロオーザ",
+    "ミードラ", "Midora", "グック", "マイル・ジーヴァス", "ロジャー・ラヴィー", "ロジャー＝ラヴィー",
+    "Roger Ruvie", "レイ・ペンバー", "Raye Penber", "夜神総一郎", "やがみそういちろう", "Yagami Soichiro",
+    "弥海砂", "あまねみさ", "魅上照", "みかみてる", "Mikami Teru", "松田",
+    "松田桃太", "まつだ", "まつだとうた", "Matsuda", "Matuda", "Matsuda Touta", "Matsuda Tota",
+    "南空ナオミ", "みそらなおみ", "Misora Naomi", "夜神粧裕", "やがみさゆ", "Yagami Sayu",
+    "夜神幸子", "やがみさちこ", "Yagami Sachiko", "相沢周市", "あいざわしゅういち", "Aizawa Shuichi",
+    "模木完造", "もぎかんぞう", "Mogi Kanzo", "宇生田広数", "うきたひろかず", "Ukita Hirokazu",
+    "伊出英基", "いでひでき", "Ide Hideki", "高田清美", "たかだきよみ", "Takada Kiyomi",
+    "出目川仁", "でめがわひとし", "Demegawa Hitoshi", "火口卿介", "ひぐちきょうすけ", "Higuchi Kyosuke",
+    "おとはらだくろう", "Kuro Otoharada", "おそれだきいちろう", "Kiichiro Osoreda", "おおいたけし", "Takeshi Ooi",
+    "しむらすぐる", "Suguru Shimura", "はとりあらよし", "Arayoshi Hatori", "たかはしえいいち", "ゼルオギー",
+    "Zellogi", "カリカーチャ", "Calikarcha", "ダリル＝ギロオーザ", "Dalil Guillohrtha", "Dalil=Guillohrtha",
+    "Daril Ghiroza", "Gukku", "ロッド＝ロス", "ジャック＝ネイロン", "レイ＝ペンバー", "ティエリ＝モレロ",
+    "メリー＝ケンウッド", "ハル＝リドナー", "ステファン＝ジェバンニ", "アンソニー＝レスター", "スティーブ＝メイスン", "マイル＝ジーヴァス"
+  ];
+  for(const name of r17CharacterNames)characterNames.add(compact(name));
+  const r17EqualsNames=new Set(r17CharacterNames.filter(name=>/[=＝]/.test(name)).map(compact));
+  // Only registered whole names with equals punctuation, never arbitrary compounds.
+  const r17CharacterEquals=raw=>r17EqualsNames.has(compact(raw));
+  const matsudaPossessives=new Set(["松田", "松田桃太", "まつだ", "まつだとうた"].flatMap(prefix=>["髪の毛", "かみのけ", "髪", "手", "て", "靴下", "くつした", "ソックス", "足", "あし", "腕", "うで", "指", "ゆび", "顔", "かお", "服", "ふく", "靴", "くつ", "シャツ", "ネクタイ", "眼鏡", "めがね"].map(tail=>compact(prefix+'の'+tail))));
   function specialItem(raw){
     const k=compact(raw);
     if(foodInfo(raw))return null;
@@ -264,12 +346,21 @@
     if(lightNames.has(k))return 'light';
     const alias=specialAliases.get(k);
     if(alias==='lName'||alias==='fullName'||alias==='detective')return alias;
-    if(characterNames.has(k))return 'character';
+    if(characterNames.has(k)||matsudaPossessives.has(k))return 'character';
     if(alias)return alias;
     if(lightFullNames.some(name=>k.includes(name))||k.includes('月'))return 'light';
     return null;
   }
-  const specialMessages={notebook:'Lに押収されてしまいました。',light:'絶対に食べたくないそうです',character:'Lは食用ではないと言っています。食べるつもりはないそうです。',lName:'Lは食べ物ではありません。',fullName:'Lは食べ物ではありません。',detective:'食べる側です。',shoes:'履くつもりも食べるつもりもないそうです。',self:'Lに食べてもらうには、まず信頼を得る必要がありそうです。',love:'形のあるものにしてください。',kiss:'差し入れとして受け取るつもりはないそうです。',camera:'既に設置されています。',handcuffs:'今のところ必要ないそうです。'};
-  root.LGameItems={itemKey,foodInfo,appleItem,heartItem,timedItem,specialItem,specialMessages};
+  // The exact same aliases as the already approved D01–D05 dictionary.
+  function r17PostFood(raw){
+    const kind=specialItem(raw);
+    return /^r17D0[1-5]$/.test(kind||'')?kind:null;
+  }
+  const specialMessages={...r17Messages,notebook:'Lに押収されてしまいました。',light:'絶対に食べたくないそうです',character:'Lは食用ではないと言っています。食べるつもりはないそうです。',lName:'Lは食べ物ではありません。',fullName:'Lは食べ物ではありません。',detective:'食べる側です。',shoes:'履くつもりも食べるつもりもないそうです。',self:'Lに食べてもらうには、まず信頼を得る必要がありそうです。',love:'形のあるものにしてください。',kiss:'差し入れとして受け取るつもりはないそうです。',camera:'既に設置されています。',handcuffs:'今のところ必要ないそうです。'};
+  function specialMessage(kind,raw){
+    if(kind==='r17D01')return String(raw??'').trim()+'を食べる気はないそうです。';
+    return specialMessages[kind];
+  }
+  root.LGameItems={itemKey,foodInfo,appleItem,heartItem,timedItem,specialItem,specialMessages,specialMessage,r17CharacterEquals,r17Unlocks,r17PostFood};
   root.LGameState = { SCHEMA_VERSION, MAX_WARNING, MAX_INTEREST, fresh, isValid, migrate, ensureStage3, sweetMemory };
 })(typeof window === 'undefined' ? globalThis : window);

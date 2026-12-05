@@ -35,8 +35,8 @@
     ready:'またですか……あなたもめげませんね。\nいいでしょう。食べない理由もありませんしね。',
 
     firstAccepted:'いいでしょう。食べない理由もありませんしね。',
-    working:'Lは仕事を続けている。',
-    curious:'Lはちらちら机の端の{お菓子}を見ている。気にはなっているようだ。',
+    working:'Lは仕事に集中している。今は話しかけない方が良さそうだ。',
+    curious:'Lはちらちら机の端の{お菓子}を見ている。気にはなっているようだが、仕事を続けている。',
     observeReady:'Lは仕事の手を止め、{お菓子}に視線を向けた。',
     stare:'私が食べるまでそうしてるつもりですか？',
     withdrawReady:'もう下げるんですか。',
@@ -52,7 +52,7 @@
     guardedLine:'これであなたを信用したわけではありません。\n勘違いしないでください。',
     severeStart:'Lは眉間に皺を寄せ、{お菓子}を手に取り、黙ったまま食べ終えた。',
 
-    severeLine:'気が済みましたか？\nこれ以上、あなたに付き合うつもりはありません。\n今後は勧めないでください。',
+    severeLine:'気が済みましたか？\nこれ以上、あなたに付き合うつもりはありません。\n今後はお菓子を持ってこないでください。',
     bestEat:'Lは{お菓子}を手に取り、口に運んだ。\nそのまま手を止めることなく食べ進めている。',
     bestAfter:'食べ終えると、こちらを見た。',
     bestLine:'ご馳走様でした。また持ってきてもいいですよ。',
@@ -107,7 +107,7 @@
       const good=s.dialogue.last.image==='front'||(tone==='friendly'&&n(s.l.interest)>=4&&n(s.l.warning)===0&&rapportB(s));
       return good?'look':'annoyed-front';
     }
-    return tone==='guarded' ? 'annoyed-away' : 'normal';
+    return tone==='guarded' ? 'annoyed-front' : 'front';
   }
   // B permission preview uses a copy; no original game state is touched.
   function placementPreviewState(s) {
@@ -366,6 +366,7 @@
   }
   function eatingBeats(s, mode, outcome) {
     const name=food(s), typed=typedReward(s);const ret=[];
+    const wedding=root.LGameItems.foodInfo(name)?.en==='WEDDING CAKE';
     function add(who,key,img='normal'){ret.push(beat(who,format(script[key],name),img));}
     if(outcome==='best') {
 
@@ -373,7 +374,8 @@
       if(mode==='wait') add('L','bestWaitLine','front');
 
 
-      add('状況','bestEat','eating-normal');
+      if(wedding)ret.push(beat('状況',`Lは${name}を食べ始めた。\nそのまま手を止めることなく食べ進めている。`,'eating-normal'));
+      else add('状況','bestEat','eating-normal');
       const motive=motiveBeat(s,'best');
 
       ret.push(grouped([
@@ -384,14 +386,14 @@
     } else if(outcome==='severe') {
 
 
-      ret.push(grouped([{who:'状況',text:format(script.severeStart,name)}],'eating-annoyed'));
+      ret.push(grouped([{who:'状況',text:wedding?`Lは眉間に皺を寄せ、${name}を黙ったまま食べ終えた。`:format(script.severeStart,name)}],'eating-annoyed'));
       ret.push(grouped([{who:'L',text:script.severeLine}],'end-severe',true));
     } else if(outcome==='guarded') {
       if(mode==='coerced') add('L','coercedGuardedOpen','annoyed-look');
 
 
       ret.push(grouped([
-        {who:'状況',text:format(script.guardedStart,name)},
+        {who:'状況',text:wedding?`Lは少し考えてから、不本意そうに${name}に視線を向けた。`:format(script.guardedStart,name)},
         {who:'状況',text:format(script.guardedBite,name)}
       ],'eating-annoyed'));
       ret.push(grouped([
@@ -404,7 +406,7 @@
       if(mode==='prompt' && s.stage3.cRefusalShown && s.stage3.cReconsiderationShown && !s.stage3.cIgnoredRefusal) {
         add('L','ready','look');
         ret.push(grouped([
-          {who:'状況',text:`Lは${name}を手に取り食べた。`},
+          {who:'状況',text:wedding?`Lは${name}を食べた。`:`Lは${name}を手に取り食べた。`},
           {who:'L',text:typed?format(script.typedAfter,name):'……まあ、悪くはありません。'},
           {who:'状況',text:'食べ終えると、また仕事に戻った。'}
         ],'end-waiting',true));
@@ -421,7 +423,7 @@
         const spoken=[...(typed?[script.typedAfter]:[]),...(motiveText?[motiveText]:[])].join('\n');
         ret.push(grouped([
           {who:'L',text:script.firstAccepted},
-          {who:'状況',text:`Lは${name}を手に取ると、こちらをちらりと見て、${isPortion(name)?'一口食べた。':'口にした。'}`}
+          {who:'状況',text:wedding?`Lはこちらをちらりと見て、${name}を一口食べた。`:`Lは${name}を手に取ると、こちらをちらりと見て、${isPortion(name)?'一口食べた。':'口にした。'}`}
         ],'eating-normal'));
         ret.push(grouped([
           ...(spoken?[{who:'L',text:spoken}]:[]),
@@ -432,7 +434,7 @@
       if(mode==='wait') {
 
         add('L','waitLine','look');
-        ret.push(beat('状況',`小さく息をつき、Lは${name}を手に取り、${isPortion(name)?'一口食べた。':'口にした。'}`,'eating-normal'));
+        ret.push(beat('状況',wedding?`小さく息をつき、Lは${name}を一口食べた。`:`小さく息をつき、Lは${name}を手に取り、${isPortion(name)?'一口食べた。':'口にした。'}`,'eating-normal'));
         if(typed) ret.push(grouped([
           {who:'L',text:'悪くないですね。あなたが熱心に勧める理由が少しわかりました。'},
           {who:'状況',text:'食べ終えると、Lはまた仕事に戻った。'}
@@ -453,6 +455,50 @@
       .replaceAll('食べない理由','飲まない理由').replaceAll('食べる所、','飲む所、')
       .replaceAll('を食べるかどうか','を飲むかどうか').replaceAll('私が食べるまで','私が飲むまで')
       .replaceAll('食べるよう促す','飲むよう促す');
+  }
+  const R17_WEDDING_INTRO='Lはケーキの大きさを確認している。カットせず、一人で食べるつもりのようだ。';
+  const R17_POST_FOOD_LINES={
+    r17D01:'うっかり食べてしまいましたけど………別に構いませんよね？',
+    r17D02:'うっかり食べてしまいましたけど………別に構いませんよね？',
+    r17D03:'………せっかく頂いたので食べましたけど……食べてしまっては意味がないですよね？今度は私が用意しましょうか？',
+    r17D04:'………せっかく頂いたので食べましたけど……食べてしまっては意味がないですよね？今度は私が用意しましょうか？',
+    r17D05:'…………食べてしまいましたけど、これで成立するものなんですか？'
+  };
+  function r17FoodBeats(s,sequence,outcome){
+    if(!['normal','best'].includes(outcome))return false;
+    const name=food(s),items=root.LGameItems;
+    if(items.foodInfo(name)?.en==='WEDDING CAKE'){
+      // Place the authored introduction immediately before the actual eating
+      // narration, after any acceptance line. Preserve every original word.
+      const index=sequence.findIndex(b=>(b.parts||[b]).some(p=>p.who==='状況'&&p.text.includes(name)&&/口に|食べ/.test(p.text)));
+      if(index<0)return false;
+      const b=sequence[index], parts=b.parts||[b], i=parts.findIndex(p=>p.who==='状況'&&p.text.includes(name)&&/口に|食べ/.test(p.text));
+      const intro=grouped([{who:'状況',text:R17_WEDDING_INTRO}],'look');
+      if(i>0)sequence.splice(index,1,grouped(parts.slice(0,i),'look'),intro,grouped(parts.slice(i),b.image,b.finalScreen));
+      else sequence.splice(index,0,intro);
+      return true;
+    }
+    const kind=items.r17PostFood?.(name), text=R17_POST_FOOD_LINES[kind];
+    if(!text||!Array.isArray(s.memory.r17PostFoodOffers)||!s.memory.r17PostFoodOffers.includes(name))return false;
+    const final=sequence[sequence.length-1];
+    if(!final?.finalScreen)return false;
+    const parts=final.parts||[final], prior=[], after=[];
+    for(const p of parts){
+      if(p.who==='状況'&&p.text.endsWith('仕事に戻った。'))after.push({who:p.who,text:p.text});
+      else prior.push({who:p.who,text:p.text});
+    }
+    // Every actual custom-offer success route has a spoken reward. Do not
+    // manufacture a replacement line for damaged/legacy synthetic saves.
+    if(!prior.length||!prior.some(p=>p.who==='L'))return false;
+    const invitation='また持ってきてもいいですよ。';
+    if(outcome==='best'){
+      for(const p of prior)if(p.who==='L')p.text=p.text.replace(new RegExp('\\n?'+invitation+'$'),'');
+    }
+    const first=grouped(prior,final.image);first.appleAuto=true;
+    const image=final.image==='end-waiting'?'end-waiting-look':final.image;
+    const last=grouped([{who:'L',text:outcome==='best'&&['r17D01','r17D02'].includes(kind)?text+'\n'+invitation:text},...after],image,true);
+    sequence.splice(sequence.length-1,1,first,last);
+    return true;
   }
   function itemBeats(s, sequence, outcome) {
     const name=food(s), info=root.LGameItems.foodInfo(name), en=info?.en;
@@ -535,6 +581,7 @@
         sequence.splice(sequence.length-1,1,first,last);changed=true;
       }
     }
+    if(r17FoodBeats(s,sequence,outcome))changed=true;
     for(const b of sequence){if(b.parts)b.text=b.parts.map(p=>p.text).join('\n');if(changed)b.itemSpecific=true;}
     return sequence;
   }
@@ -665,7 +712,7 @@
       // or replacing any protected/new discovery. Further repeats stay put.
       if(!optionalGlance && c.intent!=='ready' && prior.who==='状況' && prior.image===image && !prior.parts){
         if(prior.text==='変化はないようだ。')return true;
-        if(prior.text===message){line(s,'状況','変化はないようだ。',image);return true;}
+        if(prior.text===message || prior.text==='Lは仕事を続けている。'){line(s,'状況','変化はないようだ。',image);return true;}
       }
       if(prior.who!=='状況'||prior.text!==message||prior.image!==image||prior.parts){
         line(s,'状況',message,image);
@@ -752,7 +799,7 @@
       c.idleMs=0;c.observeHoldMs=0;
       s.interaction.pending=null;
       if(value==='keep') {
-        if(placement){line(s,'状況','Lは仕事に戻った。','normal');return {};}
+        if(placement){line(s,'状況','Lは仕事に戻った。',talkTone(s)==='guarded'?'annoyed-away':'normal');return {};}
         if(!respect(s))line(s,'状況',format(script.withdrawKeep,name));
         return {};
       }

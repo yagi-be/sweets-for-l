@@ -94,6 +94,8 @@
     if(secret){
       secretRow.innerHTML='<span class="secret-collection-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2.5 15 4.2 18.5 4.8 19.4 8.2 21.5 12 19.4 15.8 18.5 19.2 15 19.8 12 21.5 9 19.8 5.5 19.2 4.6 15.8 2.5 12 4.6 8.2 5.5 4.8 9 4.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span>SECRET END　助手失格</span>';
     }else secretRow.textContent='';
+    // Both guide entrances use existing ending history, including SECRET.
+    for(const id of ['guideAccess','catalogAccess']) {const link=$(id);if(link)link.hidden=!(count||secret);}
     $('loopSetting').hidden=!(collection.reached.size&&canSelectLoop());
     $('loopStatus').textContent=loopSelected?'ON':'OFF';
     $('loopToggle').classList.toggle('is-on',loopSelected);
@@ -389,6 +391,18 @@
       el.className='scenePart';
       if (game.interaction.pending==='cPlacementConfirm' && part.who==='L' && part.text.startsWith('…………型に')) el.className+=' heart-placement-line';
       el.textContent=part.who==='L'?spoken(part.text):part.text;
+      // Emphasize only the authored waiting instruction, never user input or brackets.
+      if(game.interaction.pending==='cPlacementConfirm' && part.who==='L') {
+        const instruction=part.text==='しばらく、そのままにしておいてください。'
+          ? part.text : part.text.startsWith('…………型に') && part.text.endsWith('しばらくそのままにしておいてください。')
+            ? 'しばらくそのままにしておいてください。' : null;
+        if(instruction){
+          const full=spoken(part.text), start=full.lastIndexOf(instruction);
+          const bold=document.createElement('strong');bold.textContent=instruction;
+          el.textContent=full.slice(0,start);
+          el.append(bold,full.slice(start+instruction.length));
+        }
+      }
       return el;
     }));
     // The next apple beat may be taller than the current one. Measure it in the
@@ -511,7 +525,7 @@
       }
       game.ui={...(game.ui||{}),sweetDraft:$('sweetname').value,sweetFormOpen:game.stage===2};
       clearSweetError();
-      if(Engine.finishFullName?.(game)||Engine.finishHappyRejection?.(game))render();
+      if(Engine.finishR17Conversation?.(game)||Engine.finishFullName?.(game)||Engine.finishHappyRejection?.(game))render();
       save();
       $('sweetform').hidden = false;
       return;
@@ -545,12 +559,22 @@
     mergeCollection();
     const decision=Engine.classifySweet(typed,collection.reached.has('best'));
     clearSweetError();
+    const conversation=Engine.r17ConversationStatus?.(game,decision,collection.reached.has('best'));
+    if(conversation){
+      if(conversation.available){
+        dispatch('sweet',typed,'custom');
+      }else if(conversation.message!==null){
+        $('sweetError').textContent=conversation.message;
+        $('sweetError').hidden=false;
+      }
+      return;
+    }
     const fullNameEvent=decision==='fullName'&&game.stage===2&&!game.memory.events.includes('fullname_reaction');
     if(game.stage===2&&!fullNameEvent&&['light','fullName'].includes(decision)){
       Engine.action(game,'sweet',typed,'custom',collection.reached.has('best'));
       render();
       if(game.interaction.pending==='kiraStop')return;
-      $('sweetError').textContent=window.LGameItems.specialMessages[decision];
+      $('sweetError').textContent=window.LGameItems.specialMessage(decision,typed);
       $('sweetError').hidden=false;
       if(decision==='light'){
         inputPortraitOverride=true;
@@ -559,7 +583,7 @@
       return;
     }
     if(!['ok','ng','ngSexual','ngDirty'].includes(decision)&&!fullNameEvent){
-      $('sweetError').textContent=window.LGameItems.specialMessages[decision]||'食べられません。';
+      $('sweetError').textContent=window.LGameItems.specialMessage(decision,typed)||'食べられません。';
       $('sweetError').hidden=false;
       if(decision==='light'){
         inputPortraitOverride=true;
@@ -619,6 +643,18 @@
     $('intro').hidden=false;
     try{localStorage.removeItem(SAVE_KEY);sessionStorage.removeItem(STARTED_KEY);}catch(_){ /* private mode */ }
     render();window.scrollTo?.(0,0);
+  }
+  // The adopted SUGAR packet opens briefly on ordinary touch taps.
+  const catalogLink=$('catalogAccess');
+  if(catalogLink){
+    let touch=false;
+    catalogLink.addEventListener('pointerdown',e=>{touch=e.pointerType==='touch';if(touch)catalogLink.classList.add('touching');});
+    catalogLink.addEventListener('pointercancel',()=>{touch=false;catalogLink.classList.remove('touching');});
+    catalogLink.addEventListener('click',e=>{
+      if(!touch||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      e.preventDefault();touch=false;setTimeout(()=>window.location.assign(catalogLink.href),350);
+    });
+    if(typeof window.addEventListener==='function')window.addEventListener('pageshow',()=>{touch=false;catalogLink.classList.remove('touching');});
   }
   $('loopToggle').addEventListener('click',()=>{
     if($('intro').hidden||!canSelectLoop()||collection.reached.size===0)return;
@@ -753,14 +789,15 @@
   if(typeof setInterval === 'function')setInterval(updateCClock,500);
   if (typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', () => {
     clearCOperation();waitLast=Date.now();
-    if (document.visibilityState !== 'visible' || !$('intro').hidden) return;
+    if(document.visibilityState === 'visible' && !$('intro').hidden){renderCollection();return;}
+    if (document.visibilityState !== 'visible') return;
     if (Engine.detainedTick(game)) render({autonomousSpeech:true});
     else if(game.room==='detentionNotice'||['forcedYes','ngExit'].includes(game.interaction.pending))render();
   });
   if (typeof window.addEventListener === 'function') window.addEventListener('pagehide',()=>{if(game.room==='detained'||game.stage3?.sequence?.[game.stage3.index]?.appleAuto||(game.stage===3&&game.stage3?.phase==='placed'))save();});
   if (typeof window.addEventListener === 'function') window.addEventListener('pageshow', () => {
     waitLast=Date.now();cLastTick=Date.now();
-    if(!$('intro').hidden)return;
+    if(!$('intro').hidden){renderCollection();return;}
     if (Engine.detainedTick(game)) render({autonomousSpeech:true});
     else if(game.room==='detentionNotice'||['forcedYes','ngExit'].includes(game.interaction.pending))render();
   });
