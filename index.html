@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Lにお菓子をあげよう</title>
-    <link rel="stylesheet" href="css/style.css?v=1.2-r17-08">
-    <link rel="stylesheet" href="css/detention.css?v=1.1-r14">
+    <link rel="stylesheet" href="css/style.css?v=1.2-r17-10">
+    <link rel="stylesheet" href="css/detention.css?v=1.2-r17-10">
     <script>try { if (sessionStorage.getItem("lv_DETENTION_NINTH_20261127_started") === "1" && JSON.parse(localStorage.getItem("lproto_DETENTION_NINTH_20261127_p1"))?.room === "detained") document.documentElement.classList.add("restoring-scene"); } catch (_) {}</script>
   </head>
   <body>
@@ -112,6 +112,10 @@
     <section id="detentionReport" class="detention-report" hidden aria-label="判定記録">
       <div class="detention-report-inner"><div id="detentionRecord"></div><div id="detentionSignature" class="detention-report-signature"></div><button id="closeReport" class="close-report" type="button" hidden>閉じる</button></div>
     </section>
+    <dialog id="resetDialog" class="reset-dialog" aria-labelledby="resetDialogMessage">
+      <p id="resetDialogMessage">最初から始めますか？</p>
+      <div class="reset-dialog-actions"><button id="resetBack" type="button" autofocus>戻る</button><button id="resetRestart" type="button">最初から</button></div>
+    </dialog>
     <dialog id="detentionEndDialog" class="detention-end-dialog" aria-labelledby="detentionEndingType">
       <h2 id="detentionEndingType"></h2>
       <div id="detentionEndingBadge" class="ending-badge detention-ending-badge" hidden><span class="ending-title-line"><svg aria-hidden="true" class="medal" viewBox="0 0 32 36"><path d="M8 22 3 34l7-2 4 4 3-12M24 22l5 12-7-2-4 4-3-12" fill="currentColor" opacity=".65"></path><path d="M16 1c2.5 0 3 2.1 5 2.6 2 .6 3.9-.8 5.4.8 1.5 1.5.4 3.4 1.1 5.3.7 1.9 3 2.6 3 4.8s-2.3 3-3 4.8c-.7 1.9.4 3.8-1.1 5.3s-3.4.2-5.4.8c-2 .5-2.5 2.6-5 2.6s-3-2.1-5-2.6c-2-.6-3.9.8-5.4-.8s-.4-3.4-1.1-5.3C3.8 17.5 1.5 16.7 1.5 14.5s2.3-2.9 3-4.8c.7-1.9-.4-3.8 1.1-5.3S9 4.2 11 3.6C13 3.1 13.5 1 16 1Z" fill="currentColor"></path><circle cx="16" cy="14.5" fill="var(--medal-center)" r="10"></circle><path d="M16 21 9.8 15c-4-4 2.4-8.2 6.2-3.6 3.8-4.6 10.2-.4 6.2 3.6Z" fill="currentColor"></path></svg><span id="detentionEndingTitle" class="ending-title"></span></span><span id="detentionEndingTotal"></span></div>
@@ -122,6 +126,6 @@
     <script src="js/state.js?v=1.2-r17-06"></script>
     <script src="js/c-stage.js?v=1.2-r17-06"></script>
     <script src="js/engine.js?v=1.2-r17-07"></script>
-    <script src="js/main.js?v=1.2-r17-08"></script>
+    <script src="js/main.js?v=1.2-r17-10"></script>
   </body>
 </html>

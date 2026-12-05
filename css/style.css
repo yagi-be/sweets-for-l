@@ -136,8 +136,10 @@ button {
   cursor: pointer
 }
 
+@media (hover: hover) and (pointer: fine) {
 button:hover {
   background: #f0f3f3
+}
 }
 
 button:focus-visible,input:focus-visible,summary:focus-visible {
@@ -984,8 +986,10 @@ body:has(.intro:not([hidden])) #play,body:has(.intro:not([hidden])) #detained,bo
   border-radius: 3px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #play .controls button:hover {
   background: #f0f3f3;
+}
 }
 
 #play .controls button:active {
@@ -1006,8 +1010,10 @@ body:has(.intro:not([hidden])) #play,body:has(.intro:not([hidden])) #detained,bo
   color: #647177;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #reset:hover, #play #replay:hover {
   background: #f0f3f3;
+}
 }
 
 #reset:active, #play #replay:active {
@@ -1063,8 +1069,10 @@ body:has(.intro:not([hidden])) #play,body:has(.intro:not([hidden])) #detained,bo
   margin: 0 0 12px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .intro #startGame:hover {
   background: #f0f3f3;
+}
 }
 
 .intro #startGame:active {
@@ -1307,3 +1315,14 @@ button { -webkit-tap-highlight-color: transparent; }
 .packet-link:active .tear,.packet-link.touching .tear{transform:translate(3px,-3px) rotate(11deg)}
 
 @media(prefers-reduced-motion:reduce){.hidden-link,.hidden-link *,.guide-access *{transition:none!important;animation:none!important}}
+
+/* Keep the switch track animation; only suppress the common button press offset. */
+.intro .loop-toggle:active { transform: none; }
+
+/* Ordinary restart confirmation, independent of the browser's confirm dialog. */
+.reset-dialog { box-sizing:border-box; width:min(340px,calc(100% - 32px)); max-width:100%; padding:21px 22px; border:1px solid #C9CFD1; border-radius:5px; background:#F9F9F9; color:#263039; font-family:inherit; }
+.reset-dialog:not([open]) { display:none; }
+.reset-dialog::backdrop { background:rgba(0,0,0,.35); }
+.reset-dialog p { margin:0 0 16px; font-size:14px; line-height:1.6; }
+.reset-dialog-actions { display:flex; justify-content:flex-end; gap:8px; }
+.reset-dialog-actions button { min-height:44px; font-size:13px; padding:7px 15px; }

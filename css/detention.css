@@ -184,8 +184,10 @@ html:has(#detained:not([hidden])):has(#intro[hidden]) {
   border-radius: 3px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #detained #detainedChoices button:hover, #detained .detainedActions button:hover {
   background: #303840;
+}
 }
 
 #detained #detainedChoices button:active, #detained .detainedActions button:active {
@@ -260,8 +262,10 @@ body:has(#detained:not([hidden])):has(#intro[hidden]) #reset {
   opacity: 1;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #response.forced-choice button:hover {
   background: #f0f3f3;
+}
 }
 
 #response.forced-choice button:active {
